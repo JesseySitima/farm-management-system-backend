@@ -942,7 +942,9 @@ export const openApiDocument = {
         },
       },
     },
+    //Inventory Items Endpoints
 
+    // Inventory Items Endpoints
     "/api/inventory-items": {
       get: {
         tags: ["Inventory Items"],
@@ -958,6 +960,7 @@ export const openApiDocument = {
           },
         },
       },
+
       post: {
         tags: ["Inventory Items"],
         summary: "Create an inventory item",
@@ -1008,6 +1011,130 @@ export const openApiDocument = {
       },
     },
 
+    "/api/inventory-items/{id}": {
+      get: {
+        tags: ["Inventory Items"],
+        summary: "Get inventory item by ID",
+        description:
+          "Retrieve a specific inventory item with its category details",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            description: "Inventory item ID",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Inventory item retrieved successfully",
+          },
+          "404": {
+            description: "Inventory item not found",
+          },
+          "500": {
+            description: "Failed to retrieve inventory item",
+          },
+        },
+      },
+
+      put: {
+        tags: ["Inventory Items"],
+        summary: "Update an inventory item",
+        description: "Update an existing inventory item's information",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            description: "Inventory item ID",
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    example: "Premium Layer Mash",
+                  },
+                  category_id: {
+                    type: "string",
+                    format: "uuid",
+                    example: "YOUR-INVENTORY-CATEGORY-UUID",
+                  },
+                  unit_of_measure: {
+                    type: "string",
+                    example: "kg",
+                  },
+                  minimum_stock_level: {
+                    type: "number",
+                    example: 75,
+                  },
+                  description: {
+                    type: "string",
+                    example: "Premium commercial layer feed",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Inventory item updated successfully",
+          },
+          "404": {
+            description: "Inventory item not found",
+          },
+          "500": {
+            description: "Failed to update inventory item",
+          },
+        },
+      },
+
+      delete: {
+        tags: ["Inventory Items"],
+        summary: "Delete an inventory item",
+        description: "Delete an existing inventory item",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            description: "Inventory item ID",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Inventory item deleted successfully",
+          },
+          "404": {
+            description: "Inventory item not found",
+          },
+          "500": {
+            description: "Failed to delete inventory item",
+          },
+        },
+      },
+    },
+
+    //Suppliers Endpoints
     "/api/suppliers": {
       get: {
         tags: ["Suppliers"],
