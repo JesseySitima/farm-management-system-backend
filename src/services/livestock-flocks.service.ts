@@ -1,3 +1,4 @@
+
 import { supabaseAdmin } from "../config/supabase.js";
 
 export interface CreateLivestockFlockData {
@@ -13,22 +14,38 @@ export interface CreateLivestockFlockData {
   notes?: string;
 }
 
+export type UpdateLivestockFlockData =
+  Partial<CreateLivestockFlockData>;
+
+// CREATE LIVESTOCK FLOCK
 export const createLivestockFlock = async (
   flockData: CreateLivestockFlockData
 ) => {
   const { data, error } = await supabaseAdmin
     .from("livestock_flocks")
     .insert(flockData)
-    .select("*")
+    .select(`
+      *,
+      species (
+        id,
+        name,
+        code,
+        management_type
+      ),
+      farms (
+        id,
+        name,
+        farm_code
+      )
+    `)
     .single();
 
-  if (error) {
-    throw new Error(error.message);
-  }
+  if (error) throw new Error(error.message);
 
   return data;
 };
 
+// GET ALL LIVESTOCK FLOCKS
 export const getLivestockFlocks = async () => {
   const { data, error } = await supabaseAdmin
     .from("livestock_flocks")
@@ -48,9 +65,77 @@ export const getLivestockFlocks = async () => {
     `)
     .order("created_at", { ascending: false });
 
-  if (error) {
-    throw new Error(error.message);
-  }
+  if (error) throw new Error(error.message);
+
+  return data;
+};
+
+// GET LIVESTOCK FLOCK BY ID
+export const getLivestockFlockById = async (id: string) => {
+  const { data, error } = await supabaseAdmin
+    .from("livestock_flocks")
+    .select(`
+      *,
+      species (
+        id,
+        name,
+        code,
+        management_type
+      ),
+      farms (
+        id,
+        name,
+        farm_code
+      )
+    `)
+    .eq("id", id)
+    .single();
+
+  if (error) throw new Error(error.message);
+
+  return data;
+};
+
+// UPDATE LIVESTOCK FLOCK
+export const updateLivestockFlock = async (
+  id: string,
+  flockData: UpdateLivestockFlockData
+) => {
+  const { data, error } = await supabaseAdmin
+    .from("livestock_flocks")
+    .update(flockData)
+    .eq("id", id)
+    .select(`
+      *,
+      species (
+        id,
+        name,
+        code,
+        management_type
+      ),
+      farms (
+        id,
+        name,
+        farm_code
+      )
+    `)
+    .single();
+
+  if (error) throw new Error(error.message);
+
+  return data;
+};
+
+// DELETE LIVESTOCK FLOCK
+export const deleteLivestockFlock = async (id: string) => {
+  const { data, error } = await supabaseAdmin
+    .from("livestock_flocks")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .single();
+
+  if (error) throw new Error(error.message);
 
   return data;
 };

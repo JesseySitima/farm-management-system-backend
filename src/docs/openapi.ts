@@ -459,10 +459,12 @@ export const openApiDocument = {
       },
     },
 
+    // LIVESTOCK ENDPOINTS
     "/api/livestock": {
       get: {
         summary: "Get all livestock",
-        description: "Retrieve all registered livestock across farms",
+        description:
+          "Retrieve all registered livestock across farms, including species details",
         tags: ["Livestock"],
         responses: {
           "200": {
@@ -476,7 +478,7 @@ export const openApiDocument = {
 
       post: {
         summary: "Register livestock",
-        description: "Register a new animal under a farm",
+        description: "Register a new individual animal under a farm",
         tags: ["Livestock"],
         requestBody: {
           required: true,
@@ -542,19 +544,151 @@ export const openApiDocument = {
         },
       },
     },
+
+    "/api/livestock/{id}": {
+      get: {
+        summary: "Get livestock by ID",
+        description: "Retrieve a single livestock record using its ID",
+        tags: ["Livestock"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "YOUR-LIVESTOCK-UUID",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Livestock retrieved successfully",
+          },
+          "500": {
+            description: "Failed to retrieve livestock",
+          },
+        },
+      },
+
+      put: {
+        summary: "Update livestock",
+        description: "Update the details of an existing livestock record",
+        tags: ["Livestock"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  farm_id: {
+                    type: "string",
+                    format: "uuid",
+                  },
+                  species_id: {
+                    type: "string",
+                    format: "uuid",
+                  },
+                  animal_code: {
+                    type: "string",
+                    example: "GOAT-002",
+                  },
+                  breed: {
+                    type: "string",
+                    example: "Boer",
+                  },
+                  sex: {
+                    type: "string",
+                    enum: ["male", "female", "unknown"],
+                  },
+                  date_of_birth: {
+                    type: "string",
+                    format: "date",
+                  },
+                  acquisition_date: {
+                    type: "string",
+                    format: "date",
+                  },
+                  acquisition_type: {
+                    type: "string",
+                  },
+                  notes: {
+                    type: "string",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Livestock updated successfully",
+          },
+          "500": {
+            description: "Failed to update livestock",
+          },
+        },
+      },
+
+      delete: {
+        summary: "Delete livestock",
+        description: "Permanently delete a livestock record",
+        tags: ["Livestock"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Livestock deleted successfully",
+          },
+          "500": {
+            description: "Failed to delete livestock",
+          },
+        },
+      },
+    },
+
+    // LIVESTOCK FLOCKS ENDPOINTS
     "/api/livestock-flocks": {
       get: {
         summary: "Get all livestock flocks",
+        description:
+          "Retrieve all registered livestock flocks across farms, including species and farm details",
         tags: ["Livestock Flocks"],
         responses: {
           "200": {
             description: "Livestock flocks retrieved successfully",
+          },
+          "500": {
+            description: "Failed to retrieve livestock flocks",
           },
         },
       },
 
       post: {
         summary: "Register a livestock flock",
+        description: "Register a new livestock flock under a farm",
         tags: ["Livestock Flocks"],
         requestBody: {
           required: true,
@@ -572,10 +706,12 @@ export const openApiDocument = {
                   farm_id: {
                     type: "string",
                     format: "uuid",
+                    example: "YOUR-FARM-UUID",
                   },
                   species_id: {
                     type: "string",
                     format: "uuid",
+                    example: "YOUR-CHICKEN-SPECIES-UUID",
                   },
                   flock_code: {
                     type: "string",
@@ -604,9 +740,11 @@ export const openApiDocument = {
                   date_established: {
                     type: "string",
                     format: "date",
+                    example: "2025-06-01",
                   },
                   notes: {
                     type: "string",
+                    example: "Initial flock of 200 chickens",
                   },
                 },
               },
@@ -617,10 +755,144 @@ export const openApiDocument = {
           "201": {
             description: "Livestock flock registered successfully",
           },
+          "500": {
+            description: "Failed to register livestock flock",
+          },
         },
       },
     },
 
+    "/api/livestock-flocks/{id}": {
+      get: {
+        summary: "Get livestock flock by ID",
+        description: "Retrieve a specific livestock flock using its ID",
+        tags: ["Livestock Flocks"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "YOUR-FLOCK-UUID",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Livestock flock retrieved successfully",
+          },
+          "500": {
+            description: "Failed to retrieve livestock flock",
+          },
+        },
+      },
+
+      put: {
+        summary: "Update livestock flock",
+        description: "Update the details of an existing livestock flock",
+        tags: ["Livestock Flocks"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  farm_id: {
+                    type: "string",
+                    format: "uuid",
+                  },
+                  species_id: {
+                    type: "string",
+                    format: "uuid",
+                  },
+                  flock_code: {
+                    type: "string",
+                    example: "FLOCK-002",
+                  },
+                  breed: {
+                    type: "string",
+                    example: "Sasso",
+                  },
+                  total_quantity: {
+                    type: "integer",
+                    example: 185,
+                  },
+                  male_quantity: {
+                    type: "integer",
+                    example: 75,
+                  },
+                  female_quantity: {
+                    type: "integer",
+                    example: 110,
+                  },
+                  purpose: {
+                    type: "string",
+                    example: "Layers",
+                  },
+                  date_established: {
+                    type: "string",
+                    format: "date",
+                  },
+                  notes: {
+                    type: "string",
+                    example: "Updated flock information",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Livestock flock updated successfully",
+          },
+          "500": {
+            description: "Failed to update livestock flock",
+          },
+        },
+      },
+
+      delete: {
+        summary: "Delete livestock flock",
+        description: "Permanently delete a livestock flock record",
+        tags: ["Livestock Flocks"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Livestock flock deleted successfully",
+          },
+          "500": {
+            description: "Failed to delete livestock flock",
+          },
+        },
+      },
+    },
+
+    //inventory categories
     "/api/inventory-categories": {
       get: {
         tags: ["Inventory Categories"],
