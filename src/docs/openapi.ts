@@ -458,6 +458,124 @@ export const openApiDocument = {
         },
       },
     },
+    // GET, UPDATE AND DELETE SPECIES BY ID
+    "/api/species/{id}": {
+      get: {
+        tags: ["Species"],
+        summary: "Get species by ID",
+        description: "Retrieve a specific livestock species using its ID",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "550e8400-e29b-41d4-a716-446655440000",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Species retrieved successfully",
+          },
+          "404": {
+            description: "Species not found",
+          },
+          "500": {
+            description: "Failed to retrieve species",
+          },
+        },
+      },
+
+      put: {
+        tags: ["Species"],
+        summary: "Update species",
+        description: "Update an existing livestock species",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "550e8400-e29b-41d4-a716-446655440000",
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    example: "Improved Chicken",
+                  },
+                  code: {
+                    type: "string",
+                    example: "CHK",
+                  },
+                  management_type: {
+                    type: "string",
+                    enum: ["individual", "flock"],
+                    example: "flock",
+                  },
+                  description: {
+                    type: "string",
+                    example: "Improved domestic poultry",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Species updated successfully",
+          },
+          "404": {
+            description: "Species not found",
+          },
+          "500": {
+            description: "Failed to update species",
+          },
+        },
+      },
+
+      delete: {
+        tags: ["Species"],
+        summary: "Delete species",
+        description: "Delete a livestock species using its ID",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "550e8400-e29b-41d4-a716-446655440000",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Species deleted successfully",
+          },
+          "404": {
+            description: "Species not found",
+          },
+          "500": {
+            description: "Failed to delete species",
+          },
+        },
+      },
+    },
 
     // LIVESTOCK ENDPOINTS
     "/api/livestock": {
@@ -942,7 +1060,120 @@ export const openApiDocument = {
         },
       },
     },
-    //Inventory Items Endpoints
+    // GET, UPDATE AND DELETE INVENTORY CATEGORY BY ID
+    "/api/inventory-categories/{id}": {
+      get: {
+        tags: ["Inventory Categories"],
+        summary: "Get inventory category by ID",
+        description: "Retrieve a specific inventory category using its ID",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "550e8400-e29b-41d4-a716-446655440000",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Inventory category retrieved successfully",
+          },
+          "404": {
+            description: "Inventory category not found",
+          },
+          "500": {
+            description: "Failed to retrieve inventory category",
+          },
+        },
+      },
+
+      put: {
+        tags: ["Inventory Categories"],
+        summary: "Update inventory category",
+        description:
+          "Update an existing inventory category, including its active status",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "550e8400-e29b-41d4-a716-446655440000",
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    example: "Animal Feeds",
+                  },
+                  description: {
+                    type: "string",
+                    example: "Livestock feed and nutritional supplies",
+                  },
+                  is_active: {
+                    type: "boolean",
+                    example: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Inventory category updated successfully",
+          },
+          "404": {
+            description: "Inventory category not found",
+          },
+          "500": {
+            description: "Failed to update inventory category",
+          },
+        },
+      },
+
+      delete: {
+        tags: ["Inventory Categories"],
+        summary: "Delete inventory category",
+        description: "Delete an inventory category using its ID",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "550e8400-e29b-41d4-a716-446655440000",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Inventory category deleted successfully",
+          },
+          "404": {
+            description: "Inventory category not found",
+          },
+          "500": {
+            description: "Failed to delete inventory category",
+          },
+        },
+      },
+    },
 
     // Inventory Items Endpoints
     "/api/inventory-items": {
@@ -1202,6 +1433,134 @@ export const openApiDocument = {
         },
       },
     },
+    // GET, UPDATE AND DELETE SUPPLIER BY ID
+    "/api/suppliers/{id}": {
+      get: {
+        tags: ["Suppliers"],
+        summary: "Get supplier by ID",
+        description: "Retrieve a specific supplier using its ID",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "550e8400-e29b-41d4-a716-446655440000",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Supplier retrieved successfully",
+          },
+          "404": {
+            description: "Supplier not found",
+          },
+          "500": {
+            description: "Failed to retrieve supplier",
+          },
+        },
+      },
+
+      put: {
+        tags: ["Suppliers"],
+        summary: "Update supplier",
+        description: "Update an existing supplier's information",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "550e8400-e29b-41d4-a716-446655440000",
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    example: "Malawi Agricultural Supplies",
+                  },
+                  contact_person: {
+                    type: "string",
+                    example: "John Banda",
+                  },
+                  phone: {
+                    type: "string",
+                    example: "+265 991 234 567",
+                  },
+                  email: {
+                    type: "string",
+                    format: "email",
+                    example: "info@example.com",
+                  },
+                  address: {
+                    type: "string",
+                    example: "Blantyre, Malawi",
+                  },
+                  description: {
+                    type: "string",
+                    example: "Supplier of animal feeds and veterinary products",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Supplier updated successfully",
+          },
+          "404": {
+            description: "Supplier not found",
+          },
+          "500": {
+            description: "Failed to update supplier",
+          },
+        },
+      },
+
+      delete: {
+        tags: ["Suppliers"],
+        summary: "Delete supplier",
+        description: "Delete a supplier using its ID",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "550e8400-e29b-41d4-a716-446655440000",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Supplier deleted successfully",
+          },
+          "404": {
+            description: "Supplier not found",
+          },
+          "500": {
+            description: "Failed to delete supplier",
+          },
+        },
+      },
+    },
+
+    //Stock receipts endpoints
 
     "/api/stock-receipts": {
       get: {
@@ -1438,6 +1797,7 @@ export const openApiDocument = {
         },
       },
     },
+    //PRODUCT ENDPOINTS
     "/api/products": {
       get: {
         tags: ["Products"],
@@ -1488,6 +1848,135 @@ export const openApiDocument = {
         },
       },
     },
+    // GET, UPDATE AND DELETE PRODUCT BY ID
+    "/api/products/{id}": {
+      get: {
+        tags: ["Products"],
+        summary: "Get product by ID",
+        description:
+          "Retrieve a specific product from the shared product catalogue.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "550e8400-e29b-41d4-a716-446655440000",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Product retrieved successfully",
+          },
+          "401": {
+            description: "Authentication required",
+          },
+          "404": {
+            description: "Product not found",
+          },
+          "500": {
+            description: "Server error",
+          },
+        },
+      },
+
+      put: {
+        tags: ["Products"],
+        summary: "Update product",
+        description:
+          "Update an existing product in the shared product catalogue.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "550e8400-e29b-41d4-a716-446655440000",
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    example: "Premium Chicken Eggs",
+                  },
+                  unit_of_measure: {
+                    type: "string",
+                    example: "pieces",
+                  },
+                  description: {
+                    type: "string",
+                    example: "Fresh premium chicken eggs",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Product updated successfully",
+          },
+          "401": {
+            description: "Authentication required",
+          },
+          "404": {
+            description: "Product not found",
+          },
+          "500": {
+            description: "Server error",
+          },
+        },
+      },
+
+      delete: {
+        tags: ["Products"],
+        summary: "Delete product",
+        description: "Delete a product from the shared product catalogue.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "550e8400-e29b-41d4-a716-446655440000",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Product deleted successfully",
+          },
+          "401": {
+            description: "Authentication required",
+          },
+          "404": {
+            description: "Product not found",
+          },
+          "500": {
+            description: "Server error",
+          },
+        },
+      },
+    },
+
+    //PRODUCT COLLECTIONS ENDPOINTS
     "/api/product-collections": {
       get: {
         tags: ["Product Collections"],

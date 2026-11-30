@@ -6,7 +6,12 @@ export interface CreateProductData {
   description?: string;
 }
 
-export const createProduct = async (productData: CreateProductData) => {
+export type UpdateProductData = Partial<CreateProductData>;
+
+// CREATE PRODUCT
+export const createProduct = async (
+  productData: CreateProductData
+) => {
   const { data, error } = await supabaseAdmin
     .from("products")
     .insert({
@@ -14,7 +19,7 @@ export const createProduct = async (productData: CreateProductData) => {
       unit_of_measure: productData.unit_of_measure,
       description: productData.description ?? null,
     })
-    .select()
+    .select("*")
     .single();
 
   if (error) throw new Error(error.message);
@@ -22,11 +27,56 @@ export const createProduct = async (productData: CreateProductData) => {
   return data;
 };
 
+// GET ALL PRODUCTS
 export const getProducts = async () => {
   const { data, error } = await supabaseAdmin
     .from("products")
     .select("*")
     .order("name", { ascending: true });
+
+  if (error) throw new Error(error.message);
+
+  return data;
+};
+
+// GET PRODUCT BY ID
+export const getProductById = async (id: string) => {
+  const { data, error } = await supabaseAdmin
+    .from("products")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+
+  return data;
+};
+
+// UPDATE PRODUCT
+export const updateProduct = async (
+  id: string,
+  productData: UpdateProductData
+) => {
+  const { data, error } = await supabaseAdmin
+    .from("products")
+    .update(productData)
+    .eq("id", id)
+    .select("*")
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+
+  return data;
+};
+
+// DELETE PRODUCT
+export const deleteProduct = async (id: string) => {
+  const { data, error } = await supabaseAdmin
+    .from("products")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
 
   if (error) throw new Error(error.message);
 
