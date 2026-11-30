@@ -235,6 +235,7 @@ export const openApiDocument = {
         },
       },
     },
+
     "/api/farms": {
       get: {
         summary: "Get all farms",
@@ -292,6 +293,112 @@ export const openApiDocument = {
       },
     },
 
+    "/api/farms/{id}": {
+      get: {
+        summary: "Get farm by ID",
+        description: "Retrieve a single farm using its ID",
+        tags: ["Farms"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "ac78f413-0eab-45b0-80fe-a3b22da89717",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Farm retrieved successfully",
+          },
+          "404": {
+            description: "Farm not found",
+          },
+        },
+      },
+
+      put: {
+        summary: "Update a farm",
+        description: "Update an existing farm's information",
+        tags: ["Farms"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: { type: "string", example: "Green Valley Farm" },
+                  farm_code: { type: "string", example: "FARM-001" },
+                  description: {
+                    type: "string",
+                    example: "Updated mixed livestock farm",
+                  },
+                  location: { type: "string", example: "Chigumula" },
+                  district: { type: "string", example: "Blantyre" },
+                  region: { type: "string", example: "Southern Region" },
+                  size: { type: "number", example: 30 },
+                  size_unit: { type: "string", example: "hectares" },
+                  contact_person: { type: "string", example: "John Banda" },
+                  phone: { type: "string", example: "+265991234567" },
+                  email: { type: "string", example: "farm@example.com" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Farm updated successfully",
+          },
+          "500": {
+            description: "Failed to update farm",
+          },
+        },
+      },
+
+      delete: {
+        summary: "Deactivate a farm",
+        description:
+          "Soft delete a farm by setting is_active to false. Farm records are retained.",
+        tags: ["Farms"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Farm deactivated successfully",
+          },
+          "500": {
+            description: "Failed to deactivate farm",
+          },
+        },
+      },
+    },
+
+    //species api endpoints
     "/api/species": {
       get: {
         tags: ["Species"],
