@@ -2046,6 +2046,112 @@ export const openApiDocument = {
         },
       },
     },
+
+    //vaccination records
+    "/api/vaccination-records": {
+  get: {
+    tags: ["Vaccination Records"],
+    summary: "Get all vaccination records",
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: "Vaccination records retrieved successfully",
+      },
+      500: {
+        description: "Server error",
+      },
+    },
+  },
+  post: {
+    tags: ["Vaccination Records"],
+    summary: "Record a vaccination and deduct vaccine stock",
+    security: [{ bearerAuth: [] }],
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object",
+            required: [
+              "farm_id",
+              "inventory_item_id",
+              "animals_vaccinated",
+              "quantity_used",
+            ],
+            properties: {
+              farm_id: {
+                type: "string",
+                format: "uuid",
+              },
+              inventory_item_id: {
+                type: "string",
+                format: "uuid",
+              },
+              livestock_id: {
+                type: "string",
+                format: "uuid",
+                nullable: true,
+              },
+              livestock_flock_id: {
+                type: "string",
+                format: "uuid",
+                nullable: true,
+              },
+              vaccination_date: {
+                type: "string",
+                format: "date",
+              },
+              animals_vaccinated: {
+                type: "integer",
+                example: 50,
+              },
+              quantity_used: {
+                type: "number",
+                example: 50,
+              },
+              dosage: {
+                type: "string",
+                example: "1 dose per chicken",
+              },
+              administration_method: {
+                type: "string",
+                example: "Drinking water",
+              },
+              batch_number: {
+                type: "string",
+              },
+              expiry_date: {
+                type: "string",
+                format: "date",
+              },
+              administered_by: {
+                type: "string",
+              },
+              next_due_date: {
+                type: "string",
+                format: "date",
+              },
+              notes: {
+                type: "string",
+              },
+            },
+          },
+        },
+      },
+    },
+    responses: {
+      201: {
+        description: "Vaccination recorded and stock deducted successfully",
+      },
+      400: {
+        description: "Invalid data or insufficient vaccine stock",
+      },
+      500: {
+        description: "Server error",
+      },
+    },
+  },
+},
     //place above
   },
   components: {

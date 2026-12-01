@@ -12,7 +12,8 @@ import suppliersRouter from "./suppliers.routes.js";
 import stockReceiptsRouter from "./stock-receipts.routes.js";
 import stockMovementsRouter from "./stock-movements.routes.js";
 import productsRouter from "./products.routes.js";
-import productCollectionsRouter from "./product-collections.routes.js";
+import productCollectionsRouter from "./product-collections.routes.js"
+import vaccinationRecordsRouter from "./vaccination-records.routes.js";;
 
 const router = Router();
 
@@ -38,5 +39,6 @@ router.use("/stock-receipts", stockReceiptsRouter);
 router.use("/stock-movements", stockMovementsRouter);
 router.use("/products", productsRouter);
 router.use("/product-collections", productCollectionsRouter);
+router.use("/vaccination-records", vaccinationRecordsRouter);
 
 export default router;
