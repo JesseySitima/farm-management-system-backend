@@ -2420,6 +2420,209 @@ export const openApiDocument = {
         },
       },
     },
+
+    //product transfers
+
+    "/product-transfers": {
+      get: {
+        tags: ["Product Transfers"],
+        summary: "Get all product transfers",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "200": {
+            description: "Product transfers retrieved successfully",
+          },
+          "500": {
+            description: "Failed to retrieve product transfers",
+          },
+        },
+      },
+      post: {
+        tags: ["Product Transfers"],
+        summary: "Create a product transfer draft",
+        description:
+          "Creates a draft transfer from a farm to a shop. This operation does not deduct stock.",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["farm_id", "shop_id", "items"],
+                properties: {
+                  farm_id: {
+                    type: "string",
+                    format: "uuid",
+                  },
+                  shop_id: {
+                    type: "string",
+                    format: "uuid",
+                  },
+                  notes: {
+                    type: "string",
+                  },
+                  items: {
+                    type: "array",
+                    minItems: 1,
+                    items: {
+                      type: "object",
+                      required: ["product_id", "quantity_dispatched"],
+                      properties: {
+                        product_id: {
+                          type: "string",
+                          format: "uuid",
+                        },
+                        quantity_dispatched: {
+                          type: "number",
+                          exclusiveMinimum: 0,
+                        },
+                        notes: {
+                          type: "string",
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Product transfer created successfully",
+          },
+          "400": {
+            description: "Invalid transfer details",
+          },
+        },
+      },
+    },
+
+    "/product-transfers/{id}": {
+      get: {
+        tags: ["Product Transfers"],
+        summary: "Get product transfer by ID",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Product transfer retrieved successfully",
+          },
+          "404": {
+            description: "Product transfer not found",
+          },
+        },
+      },
+    },
+
+    "/product-transfers/{id}/dispatch": {
+      post: {
+        tags: ["Product Transfers"],
+        summary: "Dispatch products from a farm",
+        description:
+          "Deducts dispatched quantities from farm stock and adds them to stock in transit. The operation is atomic and rejects insufficient stock.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Product transfer dispatched successfully",
+          },
+          "400": {
+            description: "Dispatch failed",
+          },
+        },
+      },
+    },
+
+    "/product-transfers/{id}/receive": {
+      post: {
+        tags: ["Product Transfers"],
+        summary: "Receive products at a shop",
+        description:
+          "Confirms actual quantities received, adds them to shop stock, removes dispatched quantities from transit, and records discrepancies.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["items"],
+                properties: {
+                  items: {
+                    type: "array",
+                    minItems: 1,
+                    items: {
+                      type: "object",
+                      required: ["product_id", "quantity_received"],
+                      properties: {
+                        product_id: {
+                          type: "string",
+                          format: "uuid",
+                        },
+                        quantity_received: {
+                          type: "number",
+                          minimum: 0,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              example: {
+                items: [
+                  {
+                    product_id: "00000000-0000-0000-0000-000000000001",
+                    quantity_received: 95,
+                  },
+                ],
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Product transfer received successfully",
+          },
+          "400": {
+            description: "Receiving failed or quantities are invalid",
+          },
+        },
+      },
+    },
+
     //place above
   },
   components: {
