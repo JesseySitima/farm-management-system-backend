@@ -2152,6 +2152,123 @@ export const openApiDocument = {
     },
   },
 },
+//shops endpoints
+"/api/shops": {
+  get: {
+    tags: ["Shops"],
+    summary: "Get all shops",
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: { description: "Shops retrieved successfully" },
+      500: { description: "Server error" },
+    },
+  },
+  post: {
+    tags: ["Shops"],
+    summary: "Create a shop",
+    security: [{ bearerAuth: [] }],
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object",
+            required: ["name", "location"],
+            properties: {
+              name: { type: "string", example: "Blantyre Shop" },
+              description: { type: "string" },
+              location: { type: "string", example: "Blantyre" },
+              district: { type: "string", example: "Blantyre" },
+              region: { type: "string", example: "Southern Region" },
+              contact_person: { type: "string" },
+              phone: { type: "string" },
+              email: { type: "string", format: "email" },
+            },
+          },
+        },
+      },
+    },
+    responses: {
+      201: { description: "Shop created successfully" },
+      400: { description: "Invalid shop data" },
+    },
+  },
+},
+"/api/shops/{id}": {
+  get: {
+    tags: ["Shops"],
+    summary: "Get a shop by ID",
+    security: [{ bearerAuth: [] }],
+    parameters: [
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: { type: "string", format: "uuid" },
+      },
+    ],
+    responses: {
+      200: { description: "Shop retrieved successfully" },
+      404: { description: "Shop not found" },
+    },
+  },
+  put: {
+    tags: ["Shops"],
+    summary: "Update a shop",
+    security: [{ bearerAuth: [] }],
+    parameters: [
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: { type: "string", format: "uuid" },
+      },
+    ],
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object",
+            properties: {
+              name: { type: "string" },
+              description: { type: "string" },
+              location: { type: "string" },
+              district: { type: "string" },
+              region: { type: "string" },
+              contact_person: { type: "string" },
+              phone: { type: "string" },
+              email: { type: "string", format: "email" },
+            },
+          },
+        },
+      },
+    },
+    responses: {
+      200: { description: "Shop updated successfully" },
+      400: { description: "Invalid shop data" },
+    },
+  },
+},
+"/api/shops/{id}/deactivate": {
+  patch: {
+    tags: ["Shops"],
+    summary: "Deactivate a shop",
+    security: [{ bearerAuth: [] }],
+    parameters: [
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: { type: "string", format: "uuid" },
+      },
+    ],
+    responses: {
+      200: { description: "Shop deactivated successfully" },
+      400: { description: "Failed to deactivate shop" },
+    },
+  },
+},
     //place above
   },
   components: {
