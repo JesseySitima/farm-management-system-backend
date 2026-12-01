@@ -2622,6 +2622,129 @@ export const openApiDocument = {
         },
       },
     },
+//sales endpoints
+
+"/sales": {
+  get: {
+    tags: ["Sales"],
+    summary: "Get all sales",
+    description: "Retrieves sales transactions with shop, seller and product details.",
+    security: [{ bearerAuth: [] }],
+    responses: {
+      "200": {
+        description: "Sales retrieved successfully",
+      },
+      "500": {
+        description: "Failed to retrieve sales",
+      },
+    },
+  },
+
+  post: {
+    tags: ["Sales"],
+    summary: "Process a shop sale",
+    description:
+      "Processes a fully paid sale, retrieves shop-specific selling prices, checks stock availability and automatically deducts sold quantities from shop stock.",
+    security: [{ bearerAuth: [] }],
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object",
+            required: ["shop_id", "items", "payment_method"],
+            properties: {
+              shop_id: {
+                type: "string",
+                format: "uuid",
+              },
+              payment_method: {
+                type: "string",
+                enum: ["cash", "mobile_money", "bank_transfer", "card"],
+              },
+              discount_amount: {
+                type: "number",
+                minimum: 0,
+                default: 0,
+              },
+              notes: {
+                type: "string",
+              },
+              items: {
+                type: "array",
+                minItems: 1,
+                items: {
+                  type: "object",
+                  required: ["product_id", "quantity"],
+                  properties: {
+                    product_id: {
+                      type: "string",
+                      format: "uuid",
+                    },
+                    quantity: {
+                      type: "number",
+                      exclusiveMinimum: 0,
+                    },
+                  },
+                },
+              },
+            },
+          },
+          example: {
+            shop_id: "00000000-0000-0000-0000-000000000001",
+            payment_method: "cash",
+            discount_amount: 0,
+            notes: "Walk-in sale",
+            items: [
+              {
+                product_id: "00000000-0000-0000-0000-000000000002",
+                quantity: 5,
+              },
+            ],
+          },
+        },
+      },
+    },
+    responses: {
+      "201": {
+        description: "Sale completed successfully",
+      },
+      "400": {
+        description: "Invalid sale or insufficient shop stock",
+      },
+      "401": {
+        description: "Authentication required",
+      },
+    },
+  },
+},
+
+"/sales/{id}": {
+  get: {
+    tags: ["Sales"],
+    summary: "Get sale by ID",
+    security: [{ bearerAuth: [] }],
+    parameters: [
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+          format: "uuid",
+        },
+      },
+    ],
+    responses: {
+      "200": {
+        description: "Sale details retrieved successfully",
+      },
+      "404": {
+        description: "Sale not found",
+      },
+    },
+  },
+},
 
     //place above
   },

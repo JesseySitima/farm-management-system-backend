@@ -19,7 +19,7 @@ import shopUsersRouter from "./shop-users.routes.js";
 import shopProductPricesRouter from "./shop-product-prices.routes.js";
 import productStockRouter from "./product-stock.routes.js";
 import productTransfersRoutes from "./product-transfers.routes.js";
-
+import salesRoutes from "./sales.routes.js";
 
 const router = Router();
 
@@ -51,5 +51,6 @@ router.use("/shop-users", shopUsersRouter);
 router.use("/shop-product-prices", shopProductPricesRouter);
 router.use("/product-stock", productStockRouter);
 router.use("/product-transfers", productTransfersRoutes);
+router.use("/sales", salesRoutes);
 
 export default router;
