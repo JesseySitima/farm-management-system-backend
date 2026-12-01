@@ -2360,6 +2360,66 @@ export const openApiDocument = {
         },
       },
     },
+    //shop product prices endpoints
+    "/api/shop-product-prices": {
+      get: {
+        tags: ["Shop Product Prices"],
+        summary: "Get all shop product prices",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: { description: "Prices retrieved successfully" },
+          500: { description: "Server error" },
+        },
+      },
+      put: {
+        tags: ["Shop Product Prices"],
+        summary: "Create or update a product price for a shop",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["shop_id", "product_id", "selling_price"],
+                properties: {
+                  shop_id: { type: "string", format: "uuid" },
+                  product_id: { type: "string", format: "uuid" },
+                  selling_price: {
+                    type: "number",
+                    minimum: 0.01,
+                    example: 8000,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "Price saved successfully" },
+          400: { description: "Invalid price data" },
+        },
+      },
+    },
+    "/api/shop-product-prices/shop/{shopId}": {
+      get: {
+        tags: ["Shop Product Prices"],
+        summary: "Get all product prices for a shop",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "shopId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Shop prices retrieved successfully" },
+          500: { description: "Server error" },
+        },
+      },
+    },
     //place above
   },
   components: {

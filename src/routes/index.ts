@@ -16,6 +16,7 @@ import productCollectionsRouter from "./product-collections.routes.js"
 import vaccinationRecordsRouter from "./vaccination-records.routes.js";;
 import shopsRouter from "./shops.routes.js";
 import shopUsersRouter from "./shop-users.routes.js";
+import shopProductPricesRouter from "./shop-product-prices.routes.js";
 
 const router = Router();
 
@@ -44,5 +45,6 @@ router.use("/product-collections", productCollectionsRouter);
 router.use("/vaccination-records", vaccinationRecordsRouter);
 router.use("/shops", shopsRouter);
 router.use("/shop-users", shopUsersRouter);
+router.use("/shop-product-prices", shopProductPricesRouter);
 
 export default router;
