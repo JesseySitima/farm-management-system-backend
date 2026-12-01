@@ -10,7 +10,7 @@ const router = Router();
 router.get(
   "/",
   authenticateToken,
-  requireRole("System Administrator"),
+  requireRole("System Administrator", "Farm Owner"),
   async (req, res) => {
     try {
       const page = Math.max(1, Number(req.query.page) || 1);

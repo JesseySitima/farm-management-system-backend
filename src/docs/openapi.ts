@@ -2049,226 +2049,317 @@ export const openApiDocument = {
 
     //vaccination records
     "/api/vaccination-records": {
-  get: {
-    tags: ["Vaccination Records"],
-    summary: "Get all vaccination records",
-    security: [{ bearerAuth: [] }],
-    responses: {
-      200: {
-        description: "Vaccination records retrieved successfully",
+      get: {
+        tags: ["Vaccination Records"],
+        summary: "Get all vaccination records",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: {
+            description: "Vaccination records retrieved successfully",
+          },
+          500: {
+            description: "Server error",
+          },
+        },
       },
-      500: {
-        description: "Server error",
-      },
-    },
-  },
-  post: {
-    tags: ["Vaccination Records"],
-    summary: "Record a vaccination and deduct vaccine stock",
-    security: [{ bearerAuth: [] }],
-    requestBody: {
-      required: true,
-      content: {
-        "application/json": {
-          schema: {
-            type: "object",
-            required: [
-              "farm_id",
-              "inventory_item_id",
-              "animals_vaccinated",
-              "quantity_used",
-            ],
-            properties: {
-              farm_id: {
-                type: "string",
-                format: "uuid",
-              },
-              inventory_item_id: {
-                type: "string",
-                format: "uuid",
-              },
-              livestock_id: {
-                type: "string",
-                format: "uuid",
-                nullable: true,
-              },
-              livestock_flock_id: {
-                type: "string",
-                format: "uuid",
-                nullable: true,
-              },
-              vaccination_date: {
-                type: "string",
-                format: "date",
-              },
-              animals_vaccinated: {
-                type: "integer",
-                example: 50,
-              },
-              quantity_used: {
-                type: "number",
-                example: 50,
-              },
-              dosage: {
-                type: "string",
-                example: "1 dose per chicken",
-              },
-              administration_method: {
-                type: "string",
-                example: "Drinking water",
-              },
-              batch_number: {
-                type: "string",
-              },
-              expiry_date: {
-                type: "string",
-                format: "date",
-              },
-              administered_by: {
-                type: "string",
-              },
-              next_due_date: {
-                type: "string",
-                format: "date",
-              },
-              notes: {
-                type: "string",
+      post: {
+        tags: ["Vaccination Records"],
+        summary: "Record a vaccination and deduct vaccine stock",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: [
+                  "farm_id",
+                  "inventory_item_id",
+                  "animals_vaccinated",
+                  "quantity_used",
+                ],
+                properties: {
+                  farm_id: {
+                    type: "string",
+                    format: "uuid",
+                  },
+                  inventory_item_id: {
+                    type: "string",
+                    format: "uuid",
+                  },
+                  livestock_id: {
+                    type: "string",
+                    format: "uuid",
+                    nullable: true,
+                  },
+                  livestock_flock_id: {
+                    type: "string",
+                    format: "uuid",
+                    nullable: true,
+                  },
+                  vaccination_date: {
+                    type: "string",
+                    format: "date",
+                  },
+                  animals_vaccinated: {
+                    type: "integer",
+                    example: 50,
+                  },
+                  quantity_used: {
+                    type: "number",
+                    example: 50,
+                  },
+                  dosage: {
+                    type: "string",
+                    example: "1 dose per chicken",
+                  },
+                  administration_method: {
+                    type: "string",
+                    example: "Drinking water",
+                  },
+                  batch_number: {
+                    type: "string",
+                  },
+                  expiry_date: {
+                    type: "string",
+                    format: "date",
+                  },
+                  administered_by: {
+                    type: "string",
+                  },
+                  next_due_date: {
+                    type: "string",
+                    format: "date",
+                  },
+                  notes: {
+                    type: "string",
+                  },
+                },
               },
             },
           },
         },
-      },
-    },
-    responses: {
-      201: {
-        description: "Vaccination recorded and stock deducted successfully",
-      },
-      400: {
-        description: "Invalid data or insufficient vaccine stock",
-      },
-      500: {
-        description: "Server error",
-      },
-    },
-  },
-},
-//shops endpoints
-"/api/shops": {
-  get: {
-    tags: ["Shops"],
-    summary: "Get all shops",
-    security: [{ bearerAuth: [] }],
-    responses: {
-      200: { description: "Shops retrieved successfully" },
-      500: { description: "Server error" },
-    },
-  },
-  post: {
-    tags: ["Shops"],
-    summary: "Create a shop",
-    security: [{ bearerAuth: [] }],
-    requestBody: {
-      required: true,
-      content: {
-        "application/json": {
-          schema: {
-            type: "object",
-            required: ["name", "location"],
-            properties: {
-              name: { type: "string", example: "Blantyre Shop" },
-              description: { type: "string" },
-              location: { type: "string", example: "Blantyre" },
-              district: { type: "string", example: "Blantyre" },
-              region: { type: "string", example: "Southern Region" },
-              contact_person: { type: "string" },
-              phone: { type: "string" },
-              email: { type: "string", format: "email" },
-            },
+        responses: {
+          201: {
+            description: "Vaccination recorded and stock deducted successfully",
+          },
+          400: {
+            description: "Invalid data or insufficient vaccine stock",
+          },
+          500: {
+            description: "Server error",
           },
         },
       },
     },
-    responses: {
-      201: { description: "Shop created successfully" },
-      400: { description: "Invalid shop data" },
-    },
-  },
-},
-"/api/shops/{id}": {
-  get: {
-    tags: ["Shops"],
-    summary: "Get a shop by ID",
-    security: [{ bearerAuth: [] }],
-    parameters: [
-      {
-        name: "id",
-        in: "path",
-        required: true,
-        schema: { type: "string", format: "uuid" },
+    //shops endpoints
+    "/api/shops": {
+      get: {
+        tags: ["Shops"],
+        summary: "Get all shops",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: { description: "Shops retrieved successfully" },
+          500: { description: "Server error" },
+        },
       },
-    ],
-    responses: {
-      200: { description: "Shop retrieved successfully" },
-      404: { description: "Shop not found" },
-    },
-  },
-  put: {
-    tags: ["Shops"],
-    summary: "Update a shop",
-    security: [{ bearerAuth: [] }],
-    parameters: [
-      {
-        name: "id",
-        in: "path",
-        required: true,
-        schema: { type: "string", format: "uuid" },
-      },
-    ],
-    requestBody: {
-      required: true,
-      content: {
-        "application/json": {
-          schema: {
-            type: "object",
-            properties: {
-              name: { type: "string" },
-              description: { type: "string" },
-              location: { type: "string" },
-              district: { type: "string" },
-              region: { type: "string" },
-              contact_person: { type: "string" },
-              phone: { type: "string" },
-              email: { type: "string", format: "email" },
+      post: {
+        tags: ["Shops"],
+        summary: "Create a shop",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name", "location"],
+                properties: {
+                  name: { type: "string", example: "Blantyre Shop" },
+                  description: { type: "string" },
+                  location: { type: "string", example: "Blantyre" },
+                  district: { type: "string", example: "Blantyre" },
+                  region: { type: "string", example: "Southern Region" },
+                  contact_person: { type: "string" },
+                  phone: { type: "string" },
+                  email: { type: "string", format: "email" },
+                },
+              },
             },
           },
         },
+        responses: {
+          201: { description: "Shop created successfully" },
+          400: { description: "Invalid shop data" },
+        },
       },
     },
-    responses: {
-      200: { description: "Shop updated successfully" },
-      400: { description: "Invalid shop data" },
-    },
-  },
-},
-"/api/shops/{id}/deactivate": {
-  patch: {
-    tags: ["Shops"],
-    summary: "Deactivate a shop",
-    security: [{ bearerAuth: [] }],
-    parameters: [
-      {
-        name: "id",
-        in: "path",
-        required: true,
-        schema: { type: "string", format: "uuid" },
+    "/api/shops/{id}": {
+      get: {
+        tags: ["Shops"],
+        summary: "Get a shop by ID",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Shop retrieved successfully" },
+          404: { description: "Shop not found" },
+        },
       },
-    ],
-    responses: {
-      200: { description: "Shop deactivated successfully" },
-      400: { description: "Failed to deactivate shop" },
+      put: {
+        tags: ["Shops"],
+        summary: "Update a shop",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: { type: "string" },
+                  description: { type: "string" },
+                  location: { type: "string" },
+                  district: { type: "string" },
+                  region: { type: "string" },
+                  contact_person: { type: "string" },
+                  phone: { type: "string" },
+                  email: { type: "string", format: "email" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "Shop updated successfully" },
+          400: { description: "Invalid shop data" },
+        },
+      },
     },
-  },
-},
+    "/api/shops/{id}/deactivate": {
+      patch: {
+        tags: ["Shops"],
+        summary: "Deactivate a shop",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Shop deactivated successfully" },
+          400: { description: "Failed to deactivate shop" },
+        },
+      },
+    },
+    //shop users endpoints
+    "/api/shop-users": {
+      get: {
+        tags: ["Shop Users"],
+        summary: "Get all shop-user assignments",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: { description: "Assignments retrieved successfully" },
+          500: { description: "Server error" },
+        },
+      },
+      post: {
+        tags: ["Shop Users"],
+        summary: "Assign a user to a shop",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["shop_id", "user_id"],
+                properties: {
+                  shop_id: { type: "string", format: "uuid" },
+                  user_id: { type: "string", format: "uuid" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: "User assigned successfully" },
+          400: { description: "Invalid assignment" },
+        },
+      },
+    },
+    "/api/shop-users/shop/{shopId}": {
+      get: {
+        tags: ["Shop Users"],
+        summary: "Get users assigned to a shop",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "shopId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Shop users retrieved successfully" },
+        },
+      },
+    },
+    "/api/shop-users/user/{userId}": {
+      get: {
+        tags: ["Shop Users"],
+        summary: "Get the shop assigned to a user",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "userId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "User shop retrieved successfully" },
+        },
+      },
+    },
+    "/api/shop-users/{id}": {
+      delete: {
+        tags: ["Shop Users"],
+        summary: "Remove a user from a shop",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "User removed successfully" },
+          400: { description: "Failed to remove user" },
+        },
+      },
+    },
     //place above
   },
   components: {
