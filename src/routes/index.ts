@@ -22,6 +22,7 @@ import productTransfersRoutes from "./product-transfers.routes.js";
 import salesRoutes from "./sales.routes.js";
 import farmOwnerDashboardRoutes from "./farm-owner-dashboard.routes.js";
 import employeesRouter from "./employees.routes.js";
+import employeeCashAdvancesRoutes from "./employeeCashAdvances.routes.js";
 
 const router = Router();
 
@@ -56,5 +57,6 @@ router.use("/product-stock", productStockRouter);
 router.use("/product-transfers", productTransfersRoutes);
 router.use("/sales", salesRoutes);
 router.use("/farm-owner-dashboard", farmOwnerDashboardRoutes);
+router.use("/employee-cash-advances", employeeCashAdvancesRoutes);
 
 export default router;

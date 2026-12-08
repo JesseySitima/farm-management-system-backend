@@ -892,6 +892,253 @@ export const openApiDocument = {
       },
     },
 
+    // EMPLOYEE CASH ADVANCES API ENDPOINTS
+
+    "/api/employee-cash-advances": {
+      get: {
+        summary: "Get all employee cash advances",
+        description:
+          "Retrieve employee cash advances. Supports optional filtering by employee ID and category.",
+        tags: ["Employee Cash Advances"],
+        parameters: [
+          {
+            name: "employee_id",
+            in: "query",
+            required: false,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            description: "Filter advances by employee ID",
+          },
+          {
+            name: "category",
+            in: "query",
+            required: false,
+            schema: {
+              type: "string",
+              enum: [
+                "cash_advance",
+                "farm_products",
+                "damaged_products",
+                "other",
+              ],
+            },
+            description: "Filter advances by category",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Employee cash advances retrieved successfully",
+          },
+          "400": {
+            description: "Invalid employee cash advance category",
+          },
+          "500": {
+            description: "Failed to retrieve employee cash advances",
+          },
+        },
+      },
+
+      post: {
+        summary: "Record an employee cash advance",
+        description:
+          "Record a new cash advance or other amount owed by an employee.",
+        tags: ["Employee Cash Advances"],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["employee_id", "amount", "category"],
+                properties: {
+                  employee_id: {
+                    type: "string",
+                    format: "uuid",
+                    example: "ac78f413-0eab-45b0-80fe-a3b22da89717",
+                  },
+                  amount: {
+                    type: "number",
+                    minimum: 0.01,
+                    example: 50000,
+                  },
+                  category: {
+                    type: "string",
+                    enum: [
+                      "cash_advance",
+                      "farm_products",
+                      "damaged_products",
+                      "other",
+                    ],
+                    example: "cash_advance",
+                  },
+                  reason: {
+                    type: "string",
+                    nullable: true,
+                    example: "Employee requested a personal cash advance",
+                  },
+                  advance_date: {
+                    type: "string",
+                    format: "date",
+                    example: "2026-12-08",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Employee cash advance recorded successfully",
+          },
+          "400": {
+            description: "Invalid or missing advance information",
+          },
+          "401": {
+            description: "Authentication required",
+          },
+          "500": {
+            description: "Failed to record employee cash advance",
+          },
+        },
+      },
+    },
+
+    "/api/employee-cash-advances/summary": {
+      get: {
+        summary: "Get employee cash advance summary",
+        description:
+          "Retrieve total advances, total records, number of employees with advances and individual employee totals.",
+        tags: ["Employee Cash Advances"],
+        responses: {
+          "200": {
+            description: "Employee cash advance summary retrieved successfully",
+          },
+          "500": {
+            description: "Failed to retrieve employee cash advance summary",
+          },
+        },
+      },
+    },
+
+    "/api/employee-cash-advances/{id}": {
+      get: {
+        summary: "Get employee cash advance by ID",
+        description: "Retrieve a specific employee cash advance record.",
+        tags: ["Employee Cash Advances"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Employee cash advance retrieved successfully",
+          },
+          "404": {
+            description: "Employee cash advance not found",
+          },
+        },
+      },
+
+      put: {
+        summary: "Update an employee cash advance",
+        description:
+          "Update the amount, category, reason or date of an existing employee cash advance.",
+        tags: ["Employee Cash Advances"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  amount: {
+                    type: "number",
+                    minimum: 0.01,
+                    example: 60000,
+                  },
+                  category: {
+                    type: "string",
+                    enum: [
+                      "cash_advance",
+                      "farm_products",
+                      "damaged_products",
+                      "other",
+                    ],
+                  },
+                  reason: {
+                    type: "string",
+                    nullable: true,
+                    example: "Updated advance description",
+                  },
+                  advance_date: {
+                    type: "string",
+                    format: "date",
+                    example: "2026-12-08",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Employee cash advance updated successfully",
+          },
+          "400": {
+            description: "Invalid advance information",
+          },
+          "500": {
+            description: "Failed to update employee cash advance",
+          },
+        },
+      },
+
+      delete: {
+        summary: "Delete an employee cash advance",
+        description: "Permanently delete an employee cash advance record.",
+        tags: ["Employee Cash Advances"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Employee cash advance deleted successfully",
+          },
+          "500": {
+            description: "Failed to delete employee cash advance",
+          },
+        },
+      },
+    },
+
     //species api endpoints
     "/api/species": {
       get: {
