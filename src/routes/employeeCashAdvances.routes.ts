@@ -22,6 +22,14 @@ const validCategories: EmployeeCashAdvanceCategory[] = [
   "other",
 ];
 
+const validPaymentStatuses = [
+  "unpaid",
+  "partially_paid",
+  "paid",
+] as const;
+
+type PaymentStatus = (typeof validPaymentStatuses)[number];
+
 // CREATE EMPLOYEE CASH ADVANCE
 router.post(
   "/",
@@ -57,7 +65,6 @@ router.post(
         });
       }
 
-      // Get the authenticated user's ID from the authentication middleware
       const createdBy = res.locals.authenticatedUser?.id;
 
       if (!createdBy) {
@@ -110,6 +117,11 @@ router.get("/", async (req: Request, res: Response) => {
         ? req.query.category
         : undefined;
 
+    const payment_status =
+      typeof req.query.payment_status === "string"
+        ? req.query.payment_status
+        : undefined;
+
     if (
       category &&
       !validCategories.includes(category as EmployeeCashAdvanceCategory)
@@ -120,15 +132,31 @@ router.get("/", async (req: Request, res: Response) => {
       });
     }
 
+    if (
+      payment_status &&
+      !validPaymentStatuses.includes(payment_status as PaymentStatus)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid payment status",
+      });
+    }
+
     const advances = await getEmployeeCashAdvances({
       employee_id,
       category: category as EmployeeCashAdvanceCategory | undefined,
     });
 
+    const filteredAdvances = payment_status
+      ? advances.filter(
+          (advance) => advance.payment_status === payment_status
+        )
+      : advances;
+
     return res.status(200).json({
       success: true,
       message: "Employee cash advances retrieved successfully",
-      data: advances,
+      data: filteredAdvances,
     });
   } catch (error: unknown) {
     console.error("Get employee cash advances error:", error);
@@ -191,11 +219,12 @@ router.get("/:id", async (req: Request, res: Response) => {
   }
 });
 
-// UPDATE EMPLOYEE CASH ADVANCE
+// UPDATE EMPLOYEE CASH ADVANCE / RECORD PAYMENT
 router.put("/:id", async (req: Request, res: Response) => {
   try {
     const {
       amount,
+      amount_paid,
       category,
       reason,
       advance_date,
@@ -212,6 +241,16 @@ router.put("/:id", async (req: Request, res: Response) => {
     }
 
     if (
+      amount_paid !== undefined &&
+      (!Number.isFinite(Number(amount_paid)) || Number(amount_paid) < 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Amount paid must be a valid number greater than or equal to zero",
+      });
+    }
+
+    if (
       category !== undefined &&
       !validCategories.includes(category)
     ) {
@@ -223,8 +262,28 @@ router.put("/:id", async (req: Request, res: Response) => {
 
     const id = String(req.params.id);
 
+    // Fetch the existing record to validate the outstanding amount.
+    const existingAdvance = await getEmployeeCashAdvanceById(id);
+
+    const updatedAmount =
+      amount !== undefined ? Number(amount) : Number(existingAdvance.amount);
+
+    const updatedAmountPaid =
+      amount_paid !== undefined
+        ? Number(amount_paid)
+        : Number(existingAdvance.amount_paid);
+
+    if (updatedAmountPaid > updatedAmount) {
+      return res.status(400).json({
+        success: false,
+        message: "Amount paid cannot exceed the total advance amount",
+      });
+    }
+
     const advance = await updateEmployeeCashAdvance(id, {
       amount: amount !== undefined ? Number(amount) : undefined,
+      amount_paid:
+        amount_paid !== undefined ? Number(amount_paid) : undefined,
       category,
       reason,
       advance_date,
