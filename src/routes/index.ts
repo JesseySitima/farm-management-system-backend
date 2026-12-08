@@ -21,6 +21,7 @@ import productStockRouter from "./product-stock.routes.js";
 import productTransfersRoutes from "./product-transfers.routes.js";
 import salesRoutes from "./sales.routes.js";
 import farmOwnerDashboardRoutes from "./farm-owner-dashboard.routes.js";
+import employeesRouter from "./employees.routes.js";
 
 const router = Router();
 
@@ -36,6 +37,7 @@ router.use("/auth", authRouter);
 router.use("/roles", rolesRouter);
 router.use("/users", usersRouter);
 router.use("/farms", farmsRouter);
+router.use("/employees", employeesRouter);
 router.use("/livestock", livestockRouter);
 router.use("/livestock-flocks", livestockFlocksRouter);
 router.use("/species", speciesRouter);

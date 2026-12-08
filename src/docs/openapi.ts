@@ -398,6 +398,500 @@ export const openApiDocument = {
       },
     },
 
+    // EMPLOYEE API ENDPOINTS
+
+    "/api/employees": {
+      get: {
+        summary: "Get all employees",
+        description:
+          "Retrieve employees filtered by employment status, with optional search by name, employee number, phone or email. Defaults to active employees.",
+        tags: ["Employees"],
+        parameters: [
+          {
+            name: "status",
+            in: "query",
+            required: false,
+            schema: {
+              type: "string",
+              enum: ["active", "on_leave", "suspended", "terminated", "all"],
+              default: "active",
+            },
+            example: "active",
+          },
+          {
+            name: "search",
+            in: "query",
+            required: false,
+            schema: {
+              type: "string",
+            },
+            example: "John",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Employees retrieved successfully",
+          },
+          "400": {
+            description: "Invalid employee status or search parameter",
+          },
+          "500": {
+            description: "Failed to retrieve employees",
+          },
+        },
+      },
+
+      post: {
+        summary: "Create an employee",
+        description:
+          "Register a new employee. The employee number is generated automatically. A system user account is optional.",
+        tags: ["Employees"],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["first_name", "last_name", "hire_date"],
+                properties: {
+                  first_name: {
+                    type: "string",
+                    example: "John",
+                  },
+                  last_name: {
+                    type: "string",
+                    example: "Banda",
+                  },
+                  gender: {
+                    type: "string",
+                    nullable: true,
+                    example: "Male",
+                  },
+                  date_of_birth: {
+                    type: "string",
+                    format: "date",
+                    nullable: true,
+                    example: "1990-05-15",
+                  },
+                  phone: {
+                    type: "string",
+                    nullable: true,
+                    example: "+265991234567",
+                  },
+                  email: {
+                    type: "string",
+                    format: "email",
+                    nullable: true,
+                    example: "john@example.com",
+                  },
+                  address: {
+                    type: "string",
+                    nullable: true,
+                    example: "Blantyre, Malawi",
+                  },
+                  national_id: {
+                    type: "string",
+                    nullable: true,
+                    example: "MW123456789",
+                  },
+                  department: {
+                    type: "string",
+                    nullable: true,
+                    example: "Livestock Management",
+                  },
+                  job_title: {
+                    type: "string",
+                    nullable: true,
+                    example: "Farm Supervisor",
+                  },
+                  employment_type: {
+                    type: "string",
+                    enum: ["permanent", "contract", "casual", "temporary"],
+                    default: "permanent",
+                    example: "permanent",
+                  },
+                  employment_status: {
+                    type: "string",
+                    enum: ["active", "on_leave", "suspended", "terminated"],
+                    default: "active",
+                    example: "active",
+                  },
+                  hire_date: {
+                    type: "string",
+                    format: "date",
+                    example: "2026-01-15",
+                  },
+                  termination_date: {
+                    type: "string",
+                    format: "date",
+                    nullable: true,
+                    example: null,
+                  },
+                  basic_salary: {
+                    type: "number",
+                    nullable: true,
+                    example: 250000,
+                  },
+                  salary_currency: {
+                    type: "string",
+                    default: "MWK",
+                    example: "MWK",
+                  },
+                  user_id: {
+                    type: "string",
+                    format: "uuid",
+                    nullable: true,
+                    description: "Optional existing system user account ID",
+                  },
+                  notes: {
+                    type: "string",
+                    nullable: true,
+                    example: "Experienced in livestock management",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Employee created successfully",
+          },
+          "500": {
+            description: "Failed to create employee",
+          },
+        },
+      },
+    },
+
+    "/api/employees/{id}": {
+      get: {
+        summary: "Get employee by ID",
+        description:
+          "Retrieve an employee's details, including assigned farms and shops.",
+        tags: ["Employees"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            example: "ac78f413-0eab-45b0-80fe-a3b22da89717",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Employee retrieved successfully",
+          },
+          "404": {
+            description: "Employee not found",
+          },
+        },
+      },
+
+      put: {
+        summary: "Update an employee",
+        description:
+          "Update an existing employee's personal, employment and account-linking information.",
+        tags: ["Employees"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  first_name: {
+                    type: "string",
+                    example: "John",
+                  },
+                  last_name: {
+                    type: "string",
+                    example: "Banda",
+                  },
+                  gender: {
+                    type: "string",
+                    nullable: true,
+                    example: "Male",
+                  },
+                  date_of_birth: {
+                    type: "string",
+                    format: "date",
+                    nullable: true,
+                  },
+                  phone: {
+                    type: "string",
+                    nullable: true,
+                  },
+                  email: {
+                    type: "string",
+                    format: "email",
+                    nullable: true,
+                  },
+                  address: {
+                    type: "string",
+                    nullable: true,
+                  },
+                  national_id: {
+                    type: "string",
+                    nullable: true,
+                  },
+                  department: {
+                    type: "string",
+                    nullable: true,
+                  },
+                  job_title: {
+                    type: "string",
+                    nullable: true,
+                  },
+                  employment_type: {
+                    type: "string",
+                    enum: ["permanent", "contract", "casual", "temporary"],
+                  },
+                  employment_status: {
+                    type: "string",
+                    enum: ["active", "on_leave", "suspended", "terminated"],
+                  },
+                  hire_date: {
+                    type: "string",
+                    format: "date",
+                  },
+                  termination_date: {
+                    type: "string",
+                    format: "date",
+                    nullable: true,
+                  },
+                  basic_salary: {
+                    type: "number",
+                    nullable: true,
+                  },
+                  salary_currency: {
+                    type: "string",
+                    example: "MWK",
+                  },
+                  user_id: {
+                    type: "string",
+                    format: "uuid",
+                    nullable: true,
+                  },
+                  notes: {
+                    type: "string",
+                    nullable: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Employee updated successfully",
+          },
+          "500": {
+            description: "Failed to update employee",
+          },
+        },
+      },
+    },
+
+    "/api/employees/{id}/farms": {
+      post: {
+        summary: "Assign employee to a farm",
+        description: "Assign an employee to an existing farm.",
+        tags: ["Employees"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["farm_id"],
+                properties: {
+                  farm_id: {
+                    type: "string",
+                    format: "uuid",
+                    example: "ac78f413-0eab-45b0-80fe-a3b22da89717",
+                  },
+                  assigned_by: {
+                    type: "string",
+                    format: "uuid",
+                    nullable: true,
+                    description: "ID of the user making the assignment",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Employee assigned to farm successfully",
+          },
+          "400": {
+            description: "Farm ID is required",
+          },
+          "500": {
+            description: "Failed to assign employee to farm",
+          },
+        },
+      },
+    },
+
+    "/api/employees/{id}/farms/{farmId}": {
+      delete: {
+        summary: "Remove employee from a farm",
+        description: "Remove an employee's assignment to a specific farm.",
+        tags: ["Employees"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            description: "Employee ID",
+          },
+          {
+            name: "farmId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            description: "Farm ID",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Employee removed from farm successfully",
+          },
+          "500": {
+            description: "Failed to remove employee from farm",
+          },
+        },
+      },
+    },
+
+    "/api/employees/{id}/shops": {
+      post: {
+        summary: "Assign employee to a shop",
+        description: "Assign an employee to an existing shop.",
+        tags: ["Employees"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["shop_id"],
+                properties: {
+                  shop_id: {
+                    type: "string",
+                    format: "uuid",
+                    example: "ac78f413-0eab-45b0-80fe-a3b22da89717",
+                  },
+                  assigned_by: {
+                    type: "string",
+                    format: "uuid",
+                    nullable: true,
+                    description: "ID of the user making the assignment",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Employee assigned to shop successfully",
+          },
+          "400": {
+            description: "Shop ID is required",
+          },
+          "500": {
+            description: "Failed to assign employee to shop",
+          },
+        },
+      },
+    },
+
+    "/api/employees/{id}/shops/{shopId}": {
+      delete: {
+        summary: "Remove employee from a shop",
+        description: "Remove an employee's assignment to a specific shop.",
+        tags: ["Employees"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            description: "Employee ID",
+          },
+          {
+            name: "shopId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+            description: "Shop ID",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Employee removed from shop successfully",
+          },
+          "500": {
+            description: "Failed to remove employee from shop",
+          },
+        },
+      },
+    },
+
     //species api endpoints
     "/api/species": {
       get: {
