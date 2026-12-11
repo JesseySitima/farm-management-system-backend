@@ -7,12 +7,21 @@ import {
   getLivestockFlockById,
   updateLivestockFlock,
   deleteLivestockFlock,
+  recordLivestockMovement,
+  getLivestockMovementHistory,
 } from "../services/livestock-flocks.service.js";
+
+import type {
+  RecordLivestockMovementData,
+} from "../services/livestock-flocks.service.js";
+
+import type { Response } from "express";
+import type { AuthenticatedRequestUser } from "../middleware/auth.middleware.js";
 
 const router = Router();
 
 const handleRouteError = (
-  res: import("express").Response,
+  res: Response,
   error: unknown,
   fallbackMessage: string,
 ) => {
@@ -36,7 +45,10 @@ const handleRouteError = (
     message.includes("cannot") ||
     message.includes("inactive") ||
     message.includes("not configured") ||
-    message.includes("not valid")
+    message.includes("not valid") ||
+    message.includes("Insufficient") ||
+    message.includes("Invalid") ||
+    message.includes("not allowed")
   ) {
     statusCode = 400;
   }
@@ -81,6 +93,67 @@ router.get("/", async (_req, res) => {
       res,
       error,
       "Failed to retrieve animal groups.",
+    );
+  }
+});
+
+// GET MOVEMENT HISTORY
+router.get("/:id/movements", async (req, res) => {
+  try {
+    const history = await getLivestockMovementHistory(req.params.id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Animal group movement history retrieved successfully.",
+      data: history,
+    });
+  } catch (error) {
+    return handleRouteError(
+      res,
+      error,
+      "Failed to retrieve movement history.",
+    );
+  }
+});
+
+// RECORD STOCK MOVEMENT
+router.post("/:id/movements", async (req, res) => {
+  try {
+    const authenticatedUser =
+      res.locals.authenticatedUser as AuthenticatedRequestUser | undefined;
+
+    if (!authenticatedUser?.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication is required to record a movement.",
+      });
+    }
+
+    const movementData: RecordLivestockMovementData = {
+      livestock_flock_id: req.params.id,
+      movement_type: req.body.movement_type,
+      male_quantity: req.body.male_quantity,
+      female_quantity: req.body.female_quantity,
+      reason: req.body.reason,
+      reference_number: req.body.reference_number,
+      adjustment_direction: req.body.adjustment_direction,
+    };
+
+    const result = await recordLivestockMovement(
+      movementData,
+      authenticatedUser.id,
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: "Animal movement recorded successfully.",
+      data: result,
+    });
+  } catch (error) {
+    return handleRouteError(
+      res,
+      error,
+      "Failed to record animal movement.",
     );
   }
 });

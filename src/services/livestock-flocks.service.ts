@@ -276,3 +276,111 @@ export const deleteLivestockFlock = async (id: string) => {
 
   return data;
 };
+
+
+export type LivestockMovementType =
+  | "new_stock"
+  | "sale"
+  | "death"
+  | "adjustment";
+
+export type AdjustmentDirection = "increase" | "decrease";
+
+export interface RecordLivestockMovementData {
+  livestock_flock_id: string;
+  movement_type: LivestockMovementType;
+  male_quantity: number;
+  female_quantity: number;
+  reason?: string;
+  reference_number?: string;
+  adjustment_direction?: AdjustmentDirection;
+}
+
+export const recordLivestockMovement = async (
+  movementData: RecordLivestockMovementData,
+  recordedBy: string,
+) => {
+  const {
+    livestock_flock_id,
+    movement_type,
+    male_quantity,
+    female_quantity,
+    reason,
+    reference_number,
+    adjustment_direction,
+  } = movementData;
+
+  if (!Number.isInteger(male_quantity) || male_quantity < 0) {
+    throw new Error("Male quantity must be a non-negative whole number.");
+  }
+
+  if (!Number.isInteger(female_quantity) || female_quantity < 0) {
+    throw new Error("Female quantity must be a non-negative whole number.");
+  }
+
+  if (male_quantity + female_quantity <= 0) {
+    throw new Error("At least one movement quantity must be greater than zero.");
+  }
+
+  const { data, error } = await supabaseAdmin.rpc(
+    "record_livestock_movement",
+    {
+      p_livestock_flock_id: livestock_flock_id,
+      p_movement_type: movement_type,
+      p_male_quantity: male_quantity,
+      p_female_quantity: female_quantity,
+      p_recorded_by: recordedBy,
+      p_reason: reason ?? null,
+      p_reference_number: reference_number ?? null,
+      p_adjustment_direction: adjustment_direction ?? null,
+    },
+  );
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+};
+
+// GET MOVEMENT HISTORY FOR AN ANIMAL GROUP
+export const getLivestockMovementHistory = async (
+  livestockFlockId: string,
+) => {
+  const { data: movements, error } = await supabaseAdmin
+    .from("livestock_movements")
+    .select("*")
+    .eq("livestock_flock_id", livestockFlockId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!movements || movements.length === 0) {
+    return [];
+  }
+
+  const userIds = [
+    ...new Set(movements.map((movement) => movement.recorded_by)),
+  ];
+
+  const { data: users, error: usersError } = await supabaseAdmin
+    .from("users")
+    .select("id, first_name, last_name")
+    .in("id", userIds);
+
+  if (usersError) {
+    throw new Error(usersError.message);
+  }
+
+  const usersById = new Map(
+    (users ?? []).map((user) => [user.id, user]),
+  );
+
+  return movements.map((movement) => ({
+    ...movement,
+    recorded_by_user: usersById.get(movement.recorded_by) ?? null,
+  }));
+};
+

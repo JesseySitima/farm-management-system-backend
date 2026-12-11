@@ -23,6 +23,7 @@ import salesRoutes from "./sales.routes.js";
 import farmOwnerDashboardRoutes from "./farm-owner-dashboard.routes.js";
 import employeesRouter from "./employees.routes.js";
 import employeeCashAdvancesRoutes from "./employeeCashAdvances.routes.js";
+import { authenticateToken } from "../middleware/auth.middleware.js";
 
 const router = Router();
 
@@ -40,7 +41,11 @@ router.use("/users", usersRouter);
 router.use("/farms", farmsRouter);
 router.use("/employees", employeesRouter);
 router.use("/livestock", livestockRouter);
-router.use("/livestock-flocks", livestockFlocksRouter);
+router.use(
+  "/livestock-flocks",
+  authenticateToken,
+  livestockFlocksRouter,
+);
 router.use("/species", speciesRouter);
 router.use("/inventory-categories", inventoryCategoriesRouter);
 router.use("/inventory-items", inventoryItemsRouter);
