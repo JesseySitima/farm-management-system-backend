@@ -11,105 +11,136 @@ import {
 
 const router = Router();
 
-// CREATE LIVESTOCK FLOCK
+const handleRouteError = (
+  res: import("express").Response,
+  error: unknown,
+  fallbackMessage: string,
+) => {
+  const message =
+    error instanceof Error ? error.message : fallbackMessage;
+
+  let statusCode = 500;
+
+  if (
+    message.includes("already exists") ||
+    message.includes("already registered")
+  ) {
+    statusCode = 409;
+  } else if (
+    message.includes("could not be found") ||
+    message.includes("not found")
+  ) {
+    statusCode = 404;
+  } else if (
+    message.includes("must") ||
+    message.includes("cannot") ||
+    message.includes("inactive") ||
+    message.includes("not configured") ||
+    message.includes("not valid")
+  ) {
+    statusCode = 400;
+  }
+
+  return res.status(statusCode).json({
+    success: false,
+    message,
+  });
+};
+
+// CREATE ANIMAL GROUP
 router.post("/", async (req, res) => {
   try {
-    const flock = await createLivestockFlock(req.body);
+    const group = await createLivestockFlock(req.body);
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
-      message: "Livestock flock registered successfully",
-      data: flock,
+      message: "Animal group registered successfully.",
+      data: group,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to register livestock flock",
-    });
+    return handleRouteError(
+      res,
+      error,
+      "Failed to register animal group.",
+    );
   }
 });
 
-// GET ALL LIVESTOCK FLOCKS
+// GET ALL ANIMAL GROUPS
 router.get("/", async (_req, res) => {
   try {
-    const flocks = await getLivestockFlocks();
+    const groups = await getLivestockFlocks();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "Livestock flocks retrieved successfully",
-      data: flocks,
+      message: "Animal groups retrieved successfully.",
+      data: groups,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to retrieve livestock flocks",
-    });
+    return handleRouteError(
+      res,
+      error,
+      "Failed to retrieve animal groups.",
+    );
   }
 });
 
-// GET LIVESTOCK FLOCK BY ID
+// GET ANIMAL GROUP BY ID
 router.get("/:id", async (req, res) => {
   try {
-    const flock = await getLivestockFlockById(req.params.id);
+    const group = await getLivestockFlockById(req.params.id);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "Livestock flock retrieved successfully",
-      data: flock,
+      message: "Animal group retrieved successfully.",
+      data: group,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to retrieve livestock flock",
-    });
+    return handleRouteError(
+      res,
+      error,
+      "Failed to retrieve animal group.",
+    );
   }
 });
 
-// UPDATE LIVESTOCK FLOCK
+// UPDATE ANIMAL GROUP
 router.put("/:id", async (req, res) => {
   try {
-    const flock = await updateLivestockFlock(
+    const group = await updateLivestockFlock(
       req.params.id,
-      req.body
+      req.body,
     );
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "Livestock flock updated successfully",
-      data: flock,
+      message: "Animal group updated successfully.",
+      data: group,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to update livestock flock",
-    });
+    return handleRouteError(
+      res,
+      error,
+      "Failed to update animal group.",
+    );
   }
 });
 
-// DELETE LIVESTOCK FLOCK
+// DELETE ANIMAL GROUP
 router.delete("/:id", async (req, res) => {
   try {
     await deleteLivestockFlock(req.params.id);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "Livestock flock deleted successfully",
+      message: "Animal group deleted successfully.",
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to delete livestock flock",
-    });
+    return handleRouteError(
+      res,
+      error,
+      "Failed to delete animal group.",
+    );
   }
 });
 
