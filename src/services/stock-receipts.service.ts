@@ -67,3 +67,36 @@ export const getStockReceipts = async () => {
 
   return data;
 };
+export const getStockReceiptById = async (id: string) => {
+  const { data, error } = await supabaseAdmin
+    .from("stock_receipts")
+    .select(`
+      *,
+      farms (
+        id,
+        name,
+        farm_code
+      ),
+      suppliers (
+        id,
+        name,
+        supplier_code
+      ),
+      stock_receipt_items (
+        *,
+        inventory_items (
+          id,
+          name,
+          item_code,
+          unit_of_measure
+        )
+      )
+    `)
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+
+  return data;
+};
+
