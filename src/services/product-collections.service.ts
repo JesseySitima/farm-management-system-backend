@@ -1,10 +1,10 @@
+
 import { supabaseAdmin } from "../config/supabase.js";
 
 export interface CreateProductCollectionData {
   farm_id: string;
   product_id: string;
-  livestock_id?: string;
-  livestock_flock_id?: string;
+  species_id: string;
   collection_date?: string;
   quantity: number;
   rejected_quantity?: number;
@@ -18,15 +18,13 @@ export const createProductCollection = async (
   const {
     farm_id,
     product_id,
-    livestock_id,
-    livestock_flock_id,
+    species_id,
+    collection_date,
+    quantity,
+    rejected_quantity,
+    quality_grade,
+    notes,
   } = collectionData;
-
-  if (livestock_id && livestock_flock_id) {
-    throw new Error(
-      "Select either an individual animal or a livestock flock, not both"
-    );
-  }
 
   // Validate farm
   const { data: farm, error: farmError } = await supabaseAdmin
@@ -52,52 +50,67 @@ export const createProductCollection = async (
     throw new Error("Product not found or inactive");
   }
 
-  // Validate individual animal, if selected
-  if (livestock_id) {
-    const { data: livestock, error: livestockError } = await supabaseAdmin
-      .from("livestock")
-      .select("id")
-      .eq("id", livestock_id)
-      .eq("farm_id", farm_id)
-      .eq("status", "active")
-      .single();
+  // Validate species
+  const { data: species, error: speciesError } = await supabaseAdmin
+    .from("species")
+    .select("id")
+    .eq("id", species_id)
+    .single();
 
-    if (livestockError || !livestock) {
-      throw new Error(
-        "Selected livestock not found, inactive, or does not belong to this farm"
-      );
-    }
+  if (speciesError || !species) {
+    throw new Error("Species not found");
   }
 
-  // Validate flock, if selected
-  if (livestock_flock_id) {
-    const { data: flock, error: flockError } = await supabaseAdmin
-      .from("livestock_flocks")
-      .select("id")
-      .eq("id", livestock_flock_id)
-      .eq("farm_id", farm_id)
-      .eq("status", "active")
-      .single();
-
-    if (flockError || !flock) {
-      throw new Error(
-        "Selected flock not found, inactive, or does not belong to this farm"
-      );
-    }
+  // Validate quantities
+  if (quantity <= 0) {
+    throw new Error("Collection quantity must be greater than zero");
   }
 
+  const rejectedQty = rejected_quantity ?? 0;
+
+  if (rejectedQty < 0 || rejectedQty > quantity) {
+    throw new Error(
+      "Rejected quantity cannot be negative or greater than collected quantity"
+    );
+  }
+
+
+  // Validate that the product is associated with the species
+  const { data: speciesProduct, error: associationError } =
+    await supabaseAdmin
+      .from("species_products")
+      .select("id")
+      .eq("species_id", species_id)
+      .eq("product_id", product_id)
+      .eq("is_active", true)
+      .maybeSingle();
+
+  if (associationError) {
+    throw new Error(
+      `Failed to validate species-product association: ${associationError.message}`
+    );
+  }
+
+  if (!speciesProduct) {
+    throw new Error(
+      "This product is not associated with the selected species"
+    );
+  }
+
+
+  // Create product collection
   const { data, error } = await supabaseAdmin
     .from("product_collections")
     .insert({
       farm_id,
       product_id,
-      livestock_id: livestock_id ?? null,
-      livestock_flock_id: livestock_flock_id ?? null,
-      collection_date: collectionData.collection_date,
-      quantity: collectionData.quantity,
-      rejected_quantity: collectionData.rejected_quantity ?? 0,
-      quality_grade: collectionData.quality_grade ?? null,
-      notes: collectionData.notes ?? null,
+      species_id,
+      collection_date:
+        collection_date ?? new Date().toISOString().split("T")[0],
+      quantity,
+      rejected_quantity: rejectedQty,
+      quality_grade: quality_grade ?? null,
+      notes: notes ?? null,
     })
     .select()
     .single();
@@ -123,17 +136,11 @@ export const getProductCollections = async () => {
         product_code,
         unit_of_measure
       ),
-      livestock (
+      species (
         id,
-        animal_code,
-        breed,
-        sex
-      ),
-      livestock_flocks (
-        id,
-        flock_code,
-        breed,
-        total_quantity
+        name,
+        code,
+        management_type
       )
     `)
     .order("collection_date", { ascending: false });

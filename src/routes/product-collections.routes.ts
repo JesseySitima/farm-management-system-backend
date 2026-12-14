@@ -1,21 +1,26 @@
+
 import { Router } from "express";
 import {
   createProductCollection,
   getProductCollections,
+  type CreateProductCollectionData,
 } from "../services/product-collections.service.js";
 import { authenticateToken } from "../middleware/auth.middleware.js";
 
 const router = Router();
 
+// Get all product collections
 router.get("/", authenticateToken, async (_req, res) => {
   try {
     const collections = await getProductCollections();
 
     res.status(200).json({
+      success: true,
       data: collections,
     });
   } catch (error) {
     res.status(500).json({
+      success: false,
       message:
         error instanceof Error
           ? error.message
@@ -24,11 +29,15 @@ router.get("/", authenticateToken, async (_req, res) => {
   }
 });
 
+// Create product collection
 router.post("/", authenticateToken, async (req, res) => {
   try {
-    const collection = await createProductCollection(req.body);
+    const collectionData: CreateProductCollectionData = req.body;
+
+    const collection = await createProductCollection(collectionData);
 
     res.status(201).json({
+      success: true,
       message: "Product collection recorded successfully",
       data: collection,
     });
@@ -38,7 +47,10 @@ router.post("/", authenticateToken, async (req, res) => {
         ? error.message
         : "Failed to record product collection";
 
-    res.status(400).json({ message });
+    res.status(400).json({
+      success: false,
+      message,
+    });
   }
 });
 

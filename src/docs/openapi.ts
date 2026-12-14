@@ -2717,13 +2717,13 @@ export const openApiDocument = {
       },
     },
 
-    //PRODUCT COLLECTIONS ENDPOINTS
+    // PRODUCT COLLECTIONS ENDPOINTS
     "/api/product-collections": {
       get: {
         tags: ["Product Collections"],
         summary: "Get product collections",
         description:
-          "Retrieve product collection records with farm, product and livestock details.",
+          "Retrieve product collection records with associated farm, product and species details.",
         security: [{ bearerAuth: [] }],
         responses: {
           "200": {
@@ -2734,11 +2734,12 @@ export const openApiDocument = {
           },
         },
       },
+
       post: {
         tags: ["Product Collections"],
         summary: "Record a product collection",
         description:
-          "Record a product collection for a farm, optionally linked to an individual animal or flock.",
+          "Record a product collection for a farm, product and species. The collection is attributed directly to the selected species.",
         security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
@@ -2746,24 +2747,39 @@ export const openApiDocument = {
             "application/json": {
               schema: {
                 type: "object",
-                required: ["farm_id", "product_id", "quantity"],
+                required: ["farm_id", "product_id", "species_id", "quantity"],
                 properties: {
-                  farm_id: { type: "string", format: "uuid" },
-                  product_id: { type: "string", format: "uuid" },
-                  livestock_id: { type: "string", format: "uuid" },
-                  livestock_flock_id: { type: "string", format: "uuid" },
+                  farm_id: {
+                    type: "string",
+                    format: "uuid",
+                    description: "ID of the farm recording the collection",
+                  },
+                  product_id: {
+                    type: "string",
+                    format: "uuid",
+                    description: "ID of the collected product",
+                  },
+                  species_id: {
+                    type: "string",
+                    format: "uuid",
+                    description:
+                      "ID of the species responsible for the collection",
+                  },
                   collection_date: {
                     type: "string",
                     format: "date",
+                    description: "Date the product was collected",
                   },
                   quantity: {
                     type: "number",
                     exclusiveMinimum: 0,
+                    description: "Total quantity collected",
                   },
                   rejected_quantity: {
                     type: "number",
                     minimum: 0,
                     default: 0,
+                    description: "Quantity rejected from the collection",
                   },
                   quality_grade: {
                     type: "string",
@@ -2782,7 +2798,8 @@ export const openApiDocument = {
             description: "Product collection recorded successfully",
           },
           "400": {
-            description: "Invalid collection data",
+            description:
+              "Invalid collection data or referenced records not found",
           },
         },
       },
