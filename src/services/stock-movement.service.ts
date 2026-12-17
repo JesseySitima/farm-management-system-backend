@@ -1,10 +1,11 @@
+
 import { supabaseAdmin } from "../config/supabase.js";
 
+// Get stock movement history
 export const getStockMovements = async () => {
   const { data, error } = await supabaseAdmin
     .from("stock_movements")
-    .select(
-      `
+    .select(`
       *,
       farms (
         id,
@@ -17,8 +18,7 @@ export const getStockMovements = async () => {
         item_code,
         unit_of_measure
       )
-    `,
-    )
+    `)
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(error.message);
@@ -26,13 +26,19 @@ export const getStockMovements = async () => {
   return data;
 };
 
-export const getStockBalances = async () => {
-  const { data, error } = await supabaseAdmin.from("stock_movements").select(`
+// Get stock balances, optionally filtered by farm and inventory item
+export const getStockBalances = async (
+  farmId?: string,
+  inventoryItemId?: string
+) => {
+  let query = supabaseAdmin
+    .from("stock_movements")
+    .select(`
       farm_id,
       inventory_item_id,
-     movement_type,
-adjustment_direction,
-quantity,
+      movement_type,
+      adjustment_direction,
+      quantity,
       farms (
         id,
         name,
@@ -46,6 +52,16 @@ quantity,
         minimum_stock_level
       )
     `);
+
+  if (farmId) {
+    query = query.eq("farm_id", farmId);
+  }
+
+  if (inventoryItemId) {
+    query = query.eq("inventory_item_id", inventoryItemId);
+  }
+
+  const { data, error } = await query;
 
   if (error) throw new Error(error.message);
 
@@ -78,12 +94,14 @@ quantity,
       balance.quantity_out += Number(movement.quantity);
     }
 
-    balance.current_stock = balance.quantity_in - balance.quantity_out;
+    balance.current_stock =
+      balance.quantity_in - balance.quantity_out;
   }
 
   return Array.from(balances.values());
 };
 
+// Create stock issue
 export interface CreateStockIssueData {
   farm_id: string;
   inventory_item_id: string;
@@ -94,7 +112,9 @@ export interface CreateStockIssueData {
   notes?: string;
 }
 
-export const createStockIssue = async (issueData: CreateStockIssueData) => {
+export const createStockIssue = async (
+  issueData: CreateStockIssueData
+) => {
   const { data, error } = await supabaseAdmin.rpc("create_stock_issue", {
     p_farm_id: issueData.farm_id,
     p_inventory_item_id: issueData.inventory_item_id,
@@ -110,7 +130,7 @@ export const createStockIssue = async (issueData: CreateStockIssueData) => {
   return data;
 };
 
-
+// Create stock adjustment
 export interface CreateStockAdjustmentData {
   farm_id: string;
   inventory_item_id: string;
@@ -139,4 +159,3 @@ export const createStockAdjustment = async (
 
   return data;
 };
-

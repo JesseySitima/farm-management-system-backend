@@ -10,6 +10,10 @@ export interface CreateProductCollectionData {
   rejected_quantity?: number;
   quality_grade?: string;
   notes?: string;
+
+  // Optional packaging deduction
+  tray_inventory_item_id?: string | null;
+  trays_to_deduct?: number;
 }
 
 export const createProductCollection = async (
@@ -21,101 +25,60 @@ export const createProductCollection = async (
     species_id,
     collection_date,
     quantity,
-    rejected_quantity,
+    rejected_quantity = 0,
     quality_grade,
     notes,
+    tray_inventory_item_id = null,
+    trays_to_deduct = 0,
   } = collectionData;
 
-  // Validate farm
-  const { data: farm, error: farmError } = await supabaseAdmin
-    .from("farms")
-    .select("id")
-    .eq("id", farm_id)
-    .eq("is_active", true)
-    .single();
-
-  if (farmError || !farm) {
-    throw new Error("Farm not found or inactive");
+  // Basic validation before calling the database
+  if (!farm_id || !product_id || !species_id) {
+    throw new Error("Farm, product and species are required");
   }
 
-  // Validate product
-  const { data: product, error: productError } = await supabaseAdmin
-    .from("products")
-    .select("id")
-    .eq("id", product_id)
-    .eq("is_active", true)
-    .single();
-
-  if (productError || !product) {
-    throw new Error("Product not found or inactive");
-  }
-
-  // Validate species
-  const { data: species, error: speciesError } = await supabaseAdmin
-    .from("species")
-    .select("id")
-    .eq("id", species_id)
-    .single();
-
-  if (speciesError || !species) {
-    throw new Error("Species not found");
-  }
-
-  // Validate quantities
   if (quantity <= 0) {
     throw new Error("Collection quantity must be greater than zero");
   }
 
-  const rejectedQty = rejected_quantity ?? 0;
-
-  if (rejectedQty < 0 || rejectedQty > quantity) {
+  if (rejected_quantity < 0 || rejected_quantity > quantity) {
     throw new Error(
       "Rejected quantity cannot be negative or greater than collected quantity"
     );
   }
 
+  if (trays_to_deduct < 0) {
+    throw new Error("Tray deduction quantity cannot be negative");
+  }
 
-  // Validate that the product is associated with the species
-  const { data: speciesProduct, error: associationError } =
-    await supabaseAdmin
-      .from("species_products")
-      .select("id")
-      .eq("species_id", species_id)
-      .eq("product_id", product_id)
-      .eq("is_active", true)
-      .maybeSingle();
-
-  if (associationError) {
+  if (trays_to_deduct > 0 && !tray_inventory_item_id) {
     throw new Error(
-      `Failed to validate species-product association: ${associationError.message}`
+      "Please select a packaging inventory item for tray deduction"
     );
   }
 
-  if (!speciesProduct) {
-    throw new Error(
-      "This product is not associated with the selected species"
-    );
-  }
-
-
-  // Create product collection
-  const { data, error } = await supabaseAdmin
-    .from("product_collections")
-    .insert({
-      farm_id,
-      product_id,
-      species_id,
-      collection_date:
+  // Create collection and optionally deduct packaging stock
+  // in one atomic database transaction.
+  const { data, error } = await supabaseAdmin.rpc(
+    "create_product_collection_with_packaging",
+    {
+      p_farm_id: farm_id,
+      p_product_id: product_id,
+      p_species_id: species_id,
+      p_quantity: quantity,
+      p_rejected_quantity: rejected_quantity,
+      p_collection_date:
         collection_date ?? new Date().toISOString().split("T")[0],
-      quantity,
-      rejected_quantity: rejectedQty,
-      quality_grade: quality_grade ?? null,
-      notes: notes ?? null,
-    })
-    .select()
-    .single();
+      p_quality_grade: quality_grade ?? null,
+      p_notes: notes ?? null,
+      p_tray_inventory_item_id: tray_inventory_item_id,
+      p_trays_to_deduct: trays_to_deduct,
+    }
+  );
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    throw new Error(error.message);
+  }
 
   return data;
 };
@@ -125,27 +88,15 @@ export const getProductCollections = async () => {
     .from("product_collections")
     .select(`
       *,
-      farms (
-        id,
-        name,
-        farm_code
-      ),
-      products (
-        id,
-        name,
-        product_code,
-        unit_of_measure
-      ),
-      species (
-        id,
-        name,
-        code,
-        management_type
-      )
+      farms (id, name, farm_code),
+      products (id, name, product_code, unit_of_measure),
+      species (id, name, code, management_type)
     `)
     .order("collection_date", { ascending: false });
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    throw new Error(error.message);
+  }
 
   return data;
 };
