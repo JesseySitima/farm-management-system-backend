@@ -1,17 +1,18 @@
 
 import { Router } from "express";
+
 import {
   createProductCollection,
   getProductCollections,
   type CreateProductCollectionData,
 } from "../services/product-collections.service.js";
-import { authenticateToken } from "../middleware/auth.middleware.js";
+
+import {
+  authenticateToken,
+  type AuthenticatedRequestUser,
+} from "../middleware/auth.middleware.js";
 
 const router = Router();
-
-// ======================================================
-// GET ALL PRODUCT COLLECTIONS
-// ======================================================
 
 router.get("/", authenticateToken, async (_req, res) => {
   try {
@@ -32,14 +33,8 @@ router.get("/", authenticateToken, async (_req, res) => {
   }
 });
 
-// ======================================================
-// CREATE PRODUCT COLLECTION
-// Supports optional automatic packaging tray deduction
-// ======================================================
-
 router.post("/", authenticateToken, async (req, res) => {
   try {
-    // Validate request body
     if (
       !req.body ||
       typeof req.body !== "object" ||
@@ -52,11 +47,27 @@ router.post("/", authenticateToken, async (req, res) => {
       return;
     }
 
-    // Extract collection data, including optional packaging fields
+    // Retrieve the authenticated user from the verified JWT.
+    const authenticatedUser = res.locals.authenticatedUser as
+      | AuthenticatedRequestUser
+      | undefined;
+
+    if (!authenticatedUser?.id) {
+      res.status(401).json({
+        success: false,
+        message: "Authenticated user could not be identified",
+      });
+      return;
+    }
+
     const collectionData: CreateProductCollectionData = req.body;
 
-    // Record collection and optionally deduct packaging stock
-    const collection = await createProductCollection(collectionData);
+    // The recording user ID is supplied by the backend,
+    // never trusted from the frontend request body.
+    const collection = await createProductCollection(
+      collectionData,
+      authenticatedUser.id
+    );
 
     res.status(201).json({
       success: true,

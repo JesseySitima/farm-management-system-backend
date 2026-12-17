@@ -17,7 +17,8 @@ export interface CreateProductCollectionData {
 }
 
 export const createProductCollection = async (
-  collectionData: CreateProductCollectionData
+  collectionData: CreateProductCollectionData,
+  recordedBy: string
 ) => {
   const {
     farm_id,
@@ -32,9 +33,12 @@ export const createProductCollection = async (
     trays_to_deduct = 0,
   } = collectionData;
 
-  // Basic validation before calling the database
   if (!farm_id || !product_id || !species_id) {
     throw new Error("Farm, product and species are required");
+  }
+
+  if (!recordedBy) {
+    throw new Error("Recording user is required");
   }
 
   if (quantity <= 0) {
@@ -57,14 +61,13 @@ export const createProductCollection = async (
     );
   }
 
-  // Create collection and optionally deduct packaging stock
-  // in one atomic database transaction.
   const { data, error } = await supabaseAdmin.rpc(
     "create_product_collection_with_packaging",
     {
       p_farm_id: farm_id,
       p_product_id: product_id,
       p_species_id: species_id,
+      p_recorded_by: recordedBy,
       p_quantity: quantity,
       p_rejected_quantity: rejected_quantity,
       p_collection_date:
@@ -90,7 +93,12 @@ export const getProductCollections = async () => {
       *,
       farms (id, name, farm_code),
       products (id, name, product_code, unit_of_measure),
-      species (id, name, code, management_type)
+      species (id, name, code, management_type),
+      recorder:users!product_collections_recorded_by_fkey (
+        id,
+        first_name,
+        last_name
+      )
     `)
     .order("collection_date", { ascending: false });
 
