@@ -3382,7 +3382,7 @@ export const openApiDocument = {
     },
     //sales endpoints
 
-    "/sales": {
+    "/api/sales": {
       get: {
         tags: ["Sales"],
         summary: "Get all sales",
@@ -3478,7 +3478,7 @@ export const openApiDocument = {
       },
     },
 
-    "/sales/{id}": {
+    "/api/sales/{id}": {
       get: {
         tags: ["Sales"],
         summary: "Get sale by ID",
