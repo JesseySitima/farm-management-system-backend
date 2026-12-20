@@ -4039,6 +4039,249 @@ export const openApiDocument = {
       },
     },
 
+    // SERVICE SALES
+
+    "/api/service-sales": {
+      get: {
+        tags: ["Service Sales"],
+        summary: "Get all service sales",
+        description:
+          "Retrieve service sales with optional filters for farm, sale status, payment status and date range.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "farm_id",
+            in: "query",
+            required: false,
+            description: "Filter service sales by farm ID.",
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "status",
+            in: "query",
+            required: false,
+            schema: {
+              type: "string",
+              enum: ["pending", "completed", "cancelled"],
+            },
+          },
+          {
+            name: "payment_status",
+            in: "query",
+            required: false,
+            schema: {
+              type: "string",
+              enum: ["unpaid", "partial", "paid"],
+            },
+          },
+          {
+            name: "start_date",
+            in: "query",
+            required: false,
+            schema: { type: "string", format: "date" },
+          },
+          {
+            name: "end_date",
+            in: "query",
+            required: false,
+            schema: { type: "string", format: "date" },
+          },
+        ],
+        responses: {
+          "200": { description: "Service sales retrieved successfully" },
+          "500": { description: "Failed to retrieve service sales" },
+        },
+      },
+      post: {
+        tags: ["Service Sales"],
+        summary: "Create a service sale",
+        description:
+          "Create a service sale containing one or more services. The authenticated user is automatically assigned as the salesperson. Payments are recorded separately.",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["farm_id", "items"],
+                properties: {
+                  farm_id: { type: "string", format: "uuid" },
+                  customer_name: { type: "string", nullable: true },
+                  customer_phone: { type: "string", nullable: true },
+                  discount_amount: {
+                    type: "number",
+                    minimum: 0,
+                    default: 0,
+                  },
+                  notes: { type: "string", nullable: true },
+                  items: {
+                    type: "array",
+                    minItems: 1,
+                    items: {
+                      type: "object",
+                      required: ["service_id", "quantity", "unit_price"],
+                      properties: {
+                        service_id: {
+                          type: "string",
+                          format: "uuid",
+                        },
+                        quantity: {
+                          type: "number",
+                          exclusiveMinimum: 0,
+                        },
+                        unit_price: {
+                          type: "number",
+                          minimum: 0,
+                        },
+                        notes: { type: "string", nullable: true },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Service sale created successfully" },
+          "400": { description: "Invalid service sale data" },
+          "401": { description: "Authentication required" },
+        },
+      },
+    },
+
+    "/api/service-sales/{id}": {
+      get: {
+        tags: ["Service Sales"],
+        summary: "Get service sale by ID",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Service sale retrieved successfully" },
+          "404": { description: "Service sale not found" },
+        },
+      },
+    },
+
+    "/api/service-sales/{id}/cancel": {
+      patch: {
+        tags: ["Service Sales"],
+        summary: "Cancel a service sale",
+        description:
+          "Cancel an unpaid service sale. Sales with recorded payments cannot be cancelled until refunds are handled.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Service sale cancelled successfully" },
+          "400": { description: "Unable to cancel service sale" },
+        },
+      },
+    },
+
+    // SERVICE SALE PAYMENTS
+
+    "/api/service-sale-payments": {
+      post: {
+        tags: ["Service Sale Payments"],
+        summary: "Record a service sale payment",
+        description:
+          "Record a full or partial payment against a service sale. The authenticated user is automatically assigned as the payment receiver. The database trigger updates the sale's paid amount and payment status.",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["service_sale_id", "amount", "payment_method"],
+                properties: {
+                  service_sale_id: {
+                    type: "string",
+                    format: "uuid",
+                  },
+                  amount: {
+                    type: "number",
+                    exclusiveMinimum: 0,
+                    example: 50000,
+                  },
+                  payment_method: {
+                    type: "string",
+                    enum: ["cash", "mobile_money", "bank_transfer", "card"],
+                    example: "cash",
+                  },
+                  payment_reference: {
+                    type: "string",
+                    nullable: true,
+                  },
+                  notes: { type: "string", nullable: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Payment recorded successfully" },
+          "400": { description: "Invalid payment or insufficient balance" },
+          "401": { description: "Authentication required" },
+        },
+      },
+    },
+
+    "/api/service-sale-payments/sale/{serviceSaleId}": {
+      get: {
+        tags: ["Service Sale Payments"],
+        summary: "Get payments for a service sale",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "serviceSaleId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Payments retrieved successfully" },
+          "500": { description: "Failed to retrieve payments" },
+        },
+      },
+    },
+
+    "/api/service-sale-payments/{id}": {
+      get: {
+        tags: ["Service Sale Payments"],
+        summary: "Get payment by ID",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Payment retrieved successfully" },
+          "404": { description: "Payment not found" },
+        },
+      },
+    },
+
     // FARM OWNER DASHBOARD ENDPOINTS
 
     "/api/farm-owner-dashboard/summary": {

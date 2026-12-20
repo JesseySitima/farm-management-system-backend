@@ -27,6 +27,8 @@ import { authenticateToken } from "../middleware/auth.middleware.js";
 import shopDailyReportsRouter from "./shopDailyReports.routes.js";
 import serviceCategoriesRouter from "./service-categories.routes.js";
 import servicesRoutes from "./services.routes.js";
+import serviceSalesRouter from "./service-sales.routes.js";
+import serviceSalePaymentsRouter from "./service-sale-payments.routes.js";
 
 const router = Router();
 
@@ -69,5 +71,7 @@ router.use("/employee-cash-advances", employeeCashAdvancesRoutes);
 router.use("/shop-daily-reports", shopDailyReportsRouter);
 router.use("/service-categories", serviceCategoriesRouter);
 router.use("/services", servicesRoutes);
+router.use("/service-sales", serviceSalesRouter);
+router.use("/service-sale-payments", serviceSalePaymentsRouter);
 
 export default router;
