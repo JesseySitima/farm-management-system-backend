@@ -24,6 +24,7 @@ import farmOwnerDashboardRoutes from "./farm-owner-dashboard.routes.js";
 import employeesRouter from "./employees.routes.js";
 import employeeCashAdvancesRoutes from "./employeeCashAdvances.routes.js";
 import { authenticateToken } from "../middleware/auth.middleware.js";
+import shopDailyReportsRouter from "./shopDailyReports.routes.js";
 
 const router = Router();
 
@@ -63,5 +64,7 @@ router.use("/product-transfers", productTransfersRoutes);
 router.use("/sales", salesRoutes);
 router.use("/farm-owner-dashboard", farmOwnerDashboardRoutes);
 router.use("/employee-cash-advances", employeeCashAdvancesRoutes);
+router.use("/shop-daily-reports", shopDailyReportsRouter);
+
 
 export default router;

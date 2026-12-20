@@ -3505,6 +3505,366 @@ export const openApiDocument = {
       },
     },
 
+    // SHOP DAILY REPORTS ENDPOINTS
+
+"/api/shop-daily-reports/open": {
+  post: {
+    tags: ["Shop Daily Reports"],
+    summary: "Open a daily shop report",
+    description:
+      "Creates a draft daily report for the authenticated Sales Officer's assigned shop. Automatically loads all relevant shop products and calculates opening stock.",
+    security: [{ bearerAuth: [] }],
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object",
+            required: ["shop_id"],
+            properties: {
+              shop_id: {
+                type: "string",
+                format: "uuid",
+              },
+              report_date: {
+                type: "string",
+                format: "date",
+                description:
+                  "Report date in YYYY-MM-DD format. Defaults to the current Malawi business date.",
+              },
+            },
+          },
+          example: {
+            shop_id: "00000000-0000-0000-0000-000000000001",
+            report_date: "2026-12-20",
+          },
+        },
+      },
+    },
+    responses: {
+      "201": {
+        description: "Daily report opened successfully",
+      },
+      "400": {
+        description: "Invalid report details",
+      },
+      "403": {
+        description: "Only an assigned Sales Officer can open a report",
+      },
+      "401": {
+        description: "Authentication required",
+      },
+    },
+  },
+},
+
+"/api/shop-daily-reports": {
+  get: {
+    tags: ["Shop Daily Reports"],
+    summary: "Get daily shop reports",
+    description:
+      "Retrieves daily shop reports. Farm Owners can view reports across all shops, while Sales Officers can only view reports for their assigned shop.",
+    security: [{ bearerAuth: [] }],
+    parameters: [
+      {
+        name: "shop_id",
+        in: "query",
+        required: false,
+        schema: {
+          type: "string",
+          format: "uuid",
+        },
+        description: "Filter reports by shop ID.",
+      },
+      {
+        name: "report_date",
+        in: "query",
+        required: false,
+        schema: {
+          type: "string",
+          format: "date",
+        },
+        description: "Filter reports by business date.",
+      },
+      {
+        name: "status",
+        in: "query",
+        required: false,
+        schema: {
+          type: "string",
+          enum: ["draft", "submitted"],
+        },
+      },
+    ],
+    responses: {
+      "200": {
+        description: "Daily reports retrieved successfully",
+      },
+      "403": {
+        description: "You are not authorized to view these reports",
+      },
+    },
+  },
+},
+
+"/api/shop-daily-reports/{id}": {
+  get: {
+    tags: ["Shop Daily Reports"],
+    summary: "Get daily report details",
+    description:
+      "Retrieves a report with its shop information, complete product inventory, stock movements, sales quantities, prepaid collections, closing counts and expenses. Farm Owners can view reports for all shops.",
+    security: [{ bearerAuth: [] }],
+    parameters: [
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+          format: "uuid",
+        },
+      },
+    ],
+    responses: {
+      "200": {
+        description: "Daily report details retrieved successfully",
+      },
+      "403": {
+        description: "You are not authorized to view this report",
+      },
+      "404": {
+        description: "Daily report not found",
+      },
+    },
+  },
+},
+
+"/api/shop-daily-reports/{id}/refresh": {
+  post: {
+    tags: ["Shop Daily Reports"],
+    summary: "Refresh daily report calculations",
+    description:
+      "Recalculates opening stock, stock received, POS sales, manual sales, prepaid collections, expected closing stock, revenue and expected cash. Only available while the report is a draft.",
+    security: [{ bearerAuth: [] }],
+    parameters: [
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+          format: "uuid",
+        },
+      },
+    ],
+    responses: {
+      "200": {
+        description: "Daily report refreshed successfully",
+      },
+      "400": {
+        description: "Report cannot be refreshed",
+      },
+      "403": {
+        description: "Only the assigned Sales Officer can refresh the report",
+      },
+    },
+  },
+},
+
+"/api/shop-daily-reports/{id}/items/{itemId}/count": {
+  patch: {
+    tags: ["Shop Daily Reports"],
+    summary: "Record actual closing stock",
+    description:
+      "Records the physical closing stock count for a product. The system calculates the difference between expected and actual closing stock.",
+    security: [{ bearerAuth: [] }],
+    parameters: [
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+          format: "uuid",
+        },
+      },
+      {
+        name: "itemId",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+          format: "uuid",
+        },
+      },
+    ],
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object",
+            required: ["actual_closing_quantity"],
+            properties: {
+              actual_closing_quantity: {
+                type: "number",
+                minimum: 0,
+              },
+              notes: {
+                type: "string",
+              },
+            },
+          },
+          example: {
+            actual_closing_quantity: 8,
+            notes: "Physical stock counted at closing.",
+          },
+        },
+      },
+    },
+    responses: {
+      "200": {
+        description: "Closing stock recorded successfully",
+      },
+      "400": {
+        description: "Invalid closing stock quantity",
+      },
+      "403": {
+        description: "You cannot edit this report",
+      },
+    },
+  },
+},
+
+"/api/shop-daily-reports/{id}/expenses": {
+  post: {
+    tags: ["Shop Daily Reports"],
+    summary: "Record a daily shop expense",
+    description:
+      "Records an expense or payout made by the shop during the reporting day. Cash expenses are deducted when calculating expected cash.",
+    security: [{ bearerAuth: [] }],
+    parameters: [
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+          format: "uuid",
+        },
+      },
+    ],
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object",
+            required: ["expense_description", "amount"],
+            properties: {
+              expense_description: {
+                type: "string",
+              },
+              amount: {
+                type: "number",
+                exclusiveMinimum: 0,
+              },
+              recipient_name: {
+                type: "string",
+              },
+              payment_method: {
+                type: "string",
+                enum: ["cash", "mobile_money", "bank_transfer"],
+                default: "cash",
+              },
+              notes: {
+                type: "string",
+              },
+            },
+          },
+          example: {
+            expense_description: "Payment to egg supplier",
+            amount: 10000,
+            recipient_name: "Egg supplier",
+            payment_method: "cash",
+            notes: "Payment made during the day.",
+          },
+        },
+      },
+    },
+    responses: {
+      "201": {
+        description: "Expense recorded successfully",
+      },
+      "400": {
+        description: "Invalid expense details",
+      },
+      "403": {
+        description: "You cannot add expenses to this report",
+      },
+    },
+  },
+},
+
+"/api/shop-daily-reports/{id}/submit": {
+  post: {
+    tags: ["Shop Daily Reports"],
+    summary: "Submit daily shop report",
+    description:
+      "Finalizes and submits the daily report. All product closing stock counts must be entered before submission. Records actual cash counted and optionally the cash handed over. Submitted reports become read-only.",
+    security: [{ bearerAuth: [] }],
+    parameters: [
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+          format: "uuid",
+        },
+      },
+    ],
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object",
+            required: ["actual_cash_counted"],
+            properties: {
+              actual_cash_counted: {
+                type: "number",
+                minimum: 0,
+              },
+              cash_handed_over: {
+                type: "number",
+                minimum: 0,
+                nullable: true,
+              },
+            },
+          },
+          example: {
+            actual_cash_counted: 143600,
+            cash_handed_over: 143600,
+          },
+        },
+      },
+    },
+    responses: {
+      "200": {
+        description: "Daily report submitted successfully",
+      },
+      "400": {
+        description:
+          "Missing product closing counts or invalid cash amounts",
+      },
+      "403": {
+        description: "You cannot submit this report",
+      },
+    },
+  },
+},
+
     // FARM OWNER DASHBOARD ENDPOINTS
 
     "/api/farm-owner-dashboard/summary": {
