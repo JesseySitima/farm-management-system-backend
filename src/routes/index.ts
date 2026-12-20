@@ -26,6 +26,7 @@ import employeeCashAdvancesRoutes from "./employeeCashAdvances.routes.js";
 import { authenticateToken } from "../middleware/auth.middleware.js";
 import shopDailyReportsRouter from "./shopDailyReports.routes.js";
 import serviceCategoriesRouter from "./service-categories.routes.js";
+import servicesRoutes from "./services.routes.js";
 
 const router = Router();
 
@@ -67,5 +68,6 @@ router.use("/farm-owner-dashboard", farmOwnerDashboardRoutes);
 router.use("/employee-cash-advances", employeeCashAdvancesRoutes);
 router.use("/shop-daily-reports", shopDailyReportsRouter);
 router.use("/service-categories", serviceCategoriesRouter);
+router.use("/services", servicesRoutes);
 
 export default router;
