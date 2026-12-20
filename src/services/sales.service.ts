@@ -86,3 +86,25 @@ export const getSaleById = async (saleId: string) => {
 
   return data;
 };
+
+// GET SHOP SALES ANALYTICS
+export const getShopSalesAnalytics = async (
+  startDate: string,
+  endDate: string,
+  shopId?: string
+) => {
+  const { data, error } = await supabaseAdmin.rpc(
+    "get_shop_sales_analytics",
+    {
+      p_start_date: startDate,
+      p_end_date: endDate,
+      p_shop_id: shopId ?? null,
+    }
+  );
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+};
