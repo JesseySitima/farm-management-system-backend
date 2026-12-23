@@ -14,7 +14,12 @@ import {
 
 const router = Router();
 
-// PREVIEW DAILY REPORT - DOES NOT SAVE ANYTHING
+const REPORT_WRITER_ROLES = ["Sales Officer", "Shop Assistant"];
+
+const isReportWriter = (roleName: string) =>
+  REPORT_WRITER_ROLES.includes(roleName);
+
+// PREVIEW DAILY REPORT
 router.post("/preview", authenticateToken, async (req, res) => {
   try {
     const user = res.locals.authenticatedUser;
@@ -27,10 +32,10 @@ router.post("/preview", authenticateToken, async (req, res) => {
       return;
     }
 
-    if (user.role_name !== "Sales Officer") {
+    if (!isReportWriter(user.role_name)) {
       res.status(403).json({
         success: false,
-        message: "Only Sales Officers can prepare daily reports",
+        message: "Only Shop Assistants and Sales Officers can prepare daily reports",
       });
       return;
     }
@@ -68,7 +73,8 @@ router.post("/preview", authenticateToken, async (req, res) => {
         ? error.message
         : "Failed to generate daily report preview";
 
-    const status = message.includes("not assigned") ||
+    const status =
+      message.includes("not assigned") ||
       message.includes("do not have access") ||
       message.includes("not authorized")
         ? 403
@@ -94,10 +100,10 @@ router.post("/submit", authenticateToken, async (req, res) => {
       return;
     }
 
-    if (user.role_name !== "Sales Officer") {
+    if (!isReportWriter(user.role_name)) {
       res.status(403).json({
         success: false,
-        message: "Only Sales Officers can submit daily reports",
+        message: "Only Shop Assistants and Sales Officers can submit daily reports",
       });
       return;
     }
@@ -230,7 +236,7 @@ router.get("/", authenticateToken, async (req, res) => {
 
     if (
       user.role_name !== "Farm Owner" &&
-      user.role_name !== "Sales Officer"
+      !isReportWriter(user.role_name)
     ) {
       res.status(403).json({
         success: false,
@@ -239,20 +245,25 @@ router.get("/", authenticateToken, async (req, res) => {
       return;
     }
 
-    const shop_id =
+    const requestedShopId =
       typeof req.query.shop_id === "string"
         ? req.query.shop_id
         : undefined;
 
-    const report_date =
+    const reportDate =
       typeof req.query.report_date === "string"
         ? req.query.report_date
         : undefined;
 
-    if (user.role_name === "Sales Officer") {
+    // Shop Assistants and Sales Officers are always restricted
+    // to their assigned shop. The query parameter cannot override this.
+    if (isReportWriter(user.role_name)) {
       const assignedShopId = await getAssignedShopId(user.id);
 
-      if (shop_id && shop_id !== assignedShopId) {
+      if (
+        requestedShopId &&
+        requestedShopId !== assignedShopId
+      ) {
         res.status(403).json({
           success: false,
           message: "You do not have access to this shop",
@@ -262,7 +273,7 @@ router.get("/", authenticateToken, async (req, res) => {
 
       const reports = await getShopDailyReports({
         shop_id: assignedShopId,
-        report_date,
+        report_date: reportDate,
       });
 
       res.status(200).json({
@@ -273,9 +284,11 @@ router.get("/", authenticateToken, async (req, res) => {
       return;
     }
 
+    // Farm Owners can view reports from all shops,
+    // or filter by a particular shop.
     const reports = await getShopDailyReports({
-      shop_id,
-      report_date,
+      shop_id: requestedShopId,
+      report_date: reportDate,
     });
 
     res.status(200).json({
@@ -283,11 +296,21 @@ router.get("/", authenticateToken, async (req, res) => {
       data: reports,
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error instanceof Error
+    const message =
+      error instanceof Error
         ? error.message
-        : "Failed to retrieve daily reports",
+        : "Failed to retrieve daily reports";
+
+    const status =
+      message.includes("not assigned") ||
+      message.includes("do not have access") ||
+      message.includes("not authorized")
+        ? 403
+        : 500;
+
+    res.status(status).json({
+      success: false,
+      message,
     });
   }
 });
@@ -306,6 +329,19 @@ router.get("/:id", authenticateToken, async (req, res) => {
       return;
     }
 
+    if (
+      user.role_name !== "Farm Owner" &&
+      !isReportWriter(user.role_name)
+    ) {
+      res.status(403).json({
+        success: false,
+        message: "You are not authorized to view daily reports",
+      });
+      return;
+    }
+
+    // This verifies the report exists, is submitted,
+    // and belongs to the user's assigned shop where applicable.
     await assertDailyReportAccess(
       user.id,
       user.role_name,
@@ -320,11 +356,23 @@ router.get("/:id", authenticateToken, async (req, res) => {
       data: report,
     });
   } catch (error) {
-    res.status(404).json({
-      success: false,
-      message: error instanceof Error
+    const message =
+      error instanceof Error
         ? error.message
-        : "Daily report not found",
+        : "Daily report not found";
+
+    const status =
+      message.includes("not assigned") ||
+      message.includes("do not have access") ||
+      message.includes("not authorized")
+        ? 403
+        : message.includes("not found")
+          ? 404
+          : 500;
+
+    res.status(status).json({
+      success: false,
+      message,
     });
   }
 });

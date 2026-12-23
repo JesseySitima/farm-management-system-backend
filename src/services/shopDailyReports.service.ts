@@ -37,6 +37,8 @@ export interface SubmitCompleteShopDailyReportData {
 
 export type DailyReportPermission = "read" | "write";
 
+const REPORT_WRITER_ROLES = ["Sales Officer", "Shop Assistant"];
+
 const getTodayDate = (): string => {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Blantyre",
@@ -48,6 +50,87 @@ const getTodayDate = (): string => {
 
 const getReportDate = (date?: string): string => {
   return date || getTodayDate();
+};
+
+// GET THE SHOP ASSIGNED TO A USER
+export const getAssignedShopId = async (userId: string) => {
+  const { data, error } = await supabaseAdmin
+    .from("shop_users")
+    .select("shop_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data) {
+    throw new Error("You are not assigned to any shop");
+  }
+
+  return data.shop_id;
+};
+
+// CHECK ACCESS TO A SHOP'S REPORTS
+export const assertShopReportAccess = async (
+  userId: string,
+  roleName: string,
+  shopId: string,
+  permission: DailyReportPermission
+) => {
+  // Farm Owners can view reports across all shops, but cannot write.
+  if (roleName === "Farm Owner") {
+    if (permission === "read") {
+      return true;
+    }
+
+    throw new Error("Farm Owners are not allowed to submit daily reports");
+  }
+
+  // Shop Assistants and Sales Officers can only access their assigned shop.
+  if (!REPORT_WRITER_ROLES.includes(roleName)) {
+    throw new Error("You are not authorized to perform this action");
+  }
+
+  const assignedShopId = await getAssignedShopId(userId);
+
+  if (assignedShopId !== shopId) {
+    throw new Error("You do not have access to this shop");
+  }
+
+  return true;
+};
+
+// CHECK ACCESS TO AN EXISTING SUBMITTED REPORT
+export const assertDailyReportAccess = async (
+  userId: string,
+  roleName: string,
+  reportId: string,
+  permission: DailyReportPermission
+) => {
+  const { data, error } = await supabaseAdmin
+    .from("shop_daily_reports")
+    .select("id, shop_id, status")
+    .eq("id", reportId)
+    .eq("status", "submitted")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data) {
+    throw new Error("Submitted daily report not found");
+  }
+
+  await assertShopReportAccess(
+    userId,
+    roleName,
+    data.shop_id,
+    permission
+  );
+
+  return data;
 };
 
 // PREVIEW DAILY REPORT - READ ONLY
@@ -73,11 +156,7 @@ export const previewShopDailyReport = async (
   }
 
   const preview = data as Record<string, any>;
-
-  // Enrich the stock lines with product information.
-  const items = Array.isArray(preview.items)
-    ? preview.items
-    : [];
+  const items = Array.isArray(preview.items) ? preview.items : [];
 
   const productIds = items.map(
     (item: Record<string, any>) => item.product_id
@@ -120,7 +199,7 @@ export const previewShopDailyReport = async (
   };
 };
 
-// SUBMIT COMPLETE DAILY REPORT - SINGLE DATABASE OPERATION
+// SUBMIT COMPLETE DAILY REPORT
 export const submitCompleteShopDailyReport = async (
   reportData: SubmitCompleteShopDailyReportData,
   userId: string
@@ -161,7 +240,6 @@ export const submitCompleteShopDailyReport = async (
     throw new Error("Expenses must be provided");
   }
 
-  // Reject duplicate product entries.
   const productIds = reportData.items.map(
     (item) => item.product_id
   );
@@ -260,9 +338,7 @@ export const getShopDailyReports = async (filters?: {
 };
 
 // GET SUBMITTED DAILY REPORT DETAILS
-export const getShopDailyReportById = async (
-  reportId: string
-) => {
+export const getShopDailyReportById = async (reportId: string) => {
   const { data, error } = await supabaseAdmin
     .from("shop_daily_reports")
     .select(`
@@ -286,77 +362,6 @@ export const getShopDailyReportById = async (
   if (error) {
     throw new Error(error.message);
   }
-
-  return data;
-};
-
-// GET THE SHOP ASSIGNED TO A SALES OFFICER
-export const getAssignedShopId = async (userId: string) => {
-  const { data, error } = await supabaseAdmin
-    .from("shop_users")
-    .select("shop_id")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  if (!data) {
-    throw new Error("You are not assigned to any shop");
-  }
-
-  return data.shop_id;
-};
-
-// CHECK ACCESS TO A SHOP'S REPORTS
-export const assertShopReportAccess = async (
-  userId: string,
-  roleName: string,
-  shopId: string,
-  permission: DailyReportPermission
-) => {
-  if (permission === "read" && roleName === "Farm Owner") {
-    return true;
-  }
-
-  if (roleName !== "Sales Officer") {
-    throw new Error("You are not authorized to perform this action");
-  }
-
-  const assignedShopId = await getAssignedShopId(userId);
-
-  if (assignedShopId !== shopId) {
-    throw new Error("You do not have access to this shop");
-  }
-
-  return true;
-};
-
-// CHECK ACCESS TO AN EXISTING REPORT
-export const assertDailyReportAccess = async (
-  userId: string,
-  roleName: string,
-  reportId: string,
-  permission: DailyReportPermission
-) => {
-  const { data, error } = await supabaseAdmin
-    .from("shop_daily_reports")
-    .select("id, shop_id, status")
-    .eq("id", reportId)
-    .eq("status", "submitted")
-    .single();
-
-  if (error || !data) {
-    throw new Error("Submitted daily report not found");
-  }
-
-  await assertShopReportAccess(
-    userId,
-    roleName,
-    data.shop_id,
-    permission
-  );
 
   return data;
 };

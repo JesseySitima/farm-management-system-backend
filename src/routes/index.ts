@@ -30,6 +30,7 @@ import serviceCategoriesRouter from "./service-categories.routes.js";
 import servicesRoutes from "./services.routes.js";
 import serviceSalesRouter from "./service-sales.routes.js";
 import serviceSalePaymentsRouter from "./service-sale-payments.routes.js";
+import shopAssistantDashboardRoutes from "./shop-assistant-dashboard.routes.js";
 
 import {
   authenticateToken,
@@ -118,7 +119,10 @@ router.use("/shop-daily-reports", shopDailyReportsRouter);
 
 router.use("/farm-owner-dashboard", farmOwnerDashboardRoutes);
 router.use("/employee-cash-advances", employeeCashAdvancesRoutes);
-
+router.use(
+  "/shop-assistant/dashboard",
+  shopAssistantDashboardRoutes
+);
 // ==========================================
 // SERVICE MANAGEMENT
 // ==========================================
