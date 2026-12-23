@@ -4,6 +4,7 @@ import { supabaseAdmin } from "../config/supabase.js";
 const TIME_ZONE = "Africa/Blantyre";
 const MONTHS_TO_DISPLAY = 12;
 const RECENT_ACTIVITY_LIMIT = 10;
+const CHART_DAYS = 7;
 
 type DashboardActivity = {
   id: string;
@@ -15,6 +16,25 @@ type DashboardActivity = {
   farm_name: string | null;
   amount?: number;
 };
+
+type CollectionProduct = {
+  id: string;
+  name: string;
+  product_code: string | null;
+  unit_of_measure: string | null;
+};
+
+type ProductCollection = {
+  id: string;
+  farm_id: string;
+  product_id: string;
+  collection_date: string;
+  quantity: number | string;
+  rejected_quantity: number | string | null;
+  products: CollectionProduct | CollectionProduct[] | null;
+};
+
+type WeeklyChartDay = Record<string, string | number>;
 
 const getMalawiDateParts = (date: Date) => {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -63,6 +83,29 @@ const getMalawiDateKey = (date: Date) => {
   ).padStart(2, "0")}`;
 };
 
+const getChartDays = (today: Date) => {
+  const todayParts = getMalawiDateParts(today);
+
+  return Array.from({ length: CHART_DAYS }, (_, index) => {
+    const date = new Date(
+      Date.UTC(
+        todayParts.year,
+        todayParts.month - 1,
+        todayParts.day - (CHART_DAYS - 1 - index),
+        12
+      )
+    );
+
+    return {
+      date: getMalawiDateKey(date),
+      day: new Intl.DateTimeFormat("en", {
+        timeZone: TIME_ZONE,
+        weekday: "short",
+      }).format(date),
+    };
+  });
+};
+
 const throwIfError = (results: Array<{ error: { message: string } | null }>) => {
   const failed = results.find((result) => result.error);
 
@@ -74,6 +117,27 @@ const throwIfError = (results: Array<{ error: { message: string } | null }>) => 
 const numberValue = (value: unknown): number => {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const getCollectionProduct = (
+  products: CollectionProduct | CollectionProduct[] | null
+): CollectionProduct | null => {
+  if (Array.isArray(products)) {
+    return products[0] ?? null;
+  }
+
+  return products;
+};
+
+const getAcceptedQuantity = (collection: {
+  quantity: number | string;
+  rejected_quantity: number | string | null;
+}) => {
+  return Math.max(
+    0,
+    numberValue(collection.quantity) -
+      numberValue(collection.rejected_quantity)
+  );
 };
 
 // ==========================================
@@ -91,9 +155,7 @@ const buildFinancialPerformance = (
   const currentYear = getMalawiDateParts(now).year;
 
   const months = Array.from({ length: MONTHS_TO_DISPLAY }, (_, index) => {
-    const date = new Date(
-      Date.UTC(currentYear, index, 1, 12, 0, 0)
-    );
+    const date = new Date(Date.UTC(currentYear, index, 1, 12, 0, 0));
 
     const monthKey = `${currentYear}-${String(index + 1).padStart(2, "0")}`;
 
@@ -151,7 +213,6 @@ const buildLivestockDistribution = (
 
   livestockData.forEach((animal) => {
     const name = speciesNames.get(animal.species_id) ?? "Unknown";
-
     distribution[name] = (distribution[name] ?? 0) + 1;
   });
 
@@ -163,10 +224,7 @@ const buildLivestockDistribution = (
   });
 
   return Object.entries(distribution)
-    .map(([species, quantity]) => ({
-      species,
-      quantity,
-    }))
+    .map(([species, quantity]) => ({ species, quantity }))
     .sort((a, b) => b.quantity - a.quantity);
 };
 
@@ -210,7 +268,6 @@ const buildInventoryBalances = (
     }
 
     const key = `${movement.farm_id}:${movement.inventory_item_id}`;
-
     balances[key] = (balances[key] ?? 0) + change;
   });
 
@@ -352,10 +409,246 @@ const buildRecentActivities = (data: {
 
   return activities
     .sort(
-      (a, b) =>
-        new Date(b.date).getTime() - new Date(a.date).getTime()
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
     )
     .slice(0, RECENT_ACTIVITY_LIMIT);
+};
+
+// ==========================================
+// SALES PERFORMANCE BY SHOP
+// ==========================================
+
+const buildSalesByShop = (
+  shops: Array<{
+    id: string;
+    name: string;
+    location: string | null;
+    is_active: boolean;
+  }>,
+  sales: Array<{
+    shop_id: string;
+    sale_date: string;
+    total_amount: number | string;
+    status: string;
+  }>,
+  todayKey: string,
+  currentMonthKey: string
+) => {
+  const shopMap = new Map(
+    shops.map((shop) => [
+      shop.id,
+      {
+        shop_id: shop.id,
+        shop_name: shop.name,
+        location: shop.location ?? null,
+        is_active: shop.is_active,
+        total_sales: 0,
+        total_revenue: 0,
+        today_sales: 0,
+        today_revenue: 0,
+        monthly_sales: 0,
+        monthly_revenue: 0,
+      },
+    ])
+  );
+
+  sales
+    .filter((sale) => sale.status === "completed")
+    .forEach((sale) => {
+      const shop = shopMap.get(sale.shop_id);
+
+      if (!shop) return;
+
+      const amount = numberValue(sale.total_amount);
+      const saleDate = new Date(sale.sale_date);
+
+      shop.total_sales += 1;
+      shop.total_revenue += amount;
+
+      if (getMalawiDateKey(saleDate) === todayKey) {
+        shop.today_sales += 1;
+        shop.today_revenue += amount;
+      }
+
+      if (getMonthKey(saleDate) === currentMonthKey) {
+        shop.monthly_sales += 1;
+        shop.monthly_revenue += amount;
+      }
+    });
+
+  return Array.from(shopMap.values())
+    .map((shop) => ({
+      ...shop,
+      total_revenue: Number(shop.total_revenue.toFixed(2)),
+      today_revenue: Number(shop.today_revenue.toFixed(2)),
+      monthly_revenue: Number(shop.monthly_revenue.toFixed(2)),
+    }))
+    .sort((a, b) => b.total_revenue - a.total_revenue);
+};
+
+// ==========================================
+// WEEKLY SHOP SALES CHART
+// ==========================================
+
+const buildWeeklySalesByShop = (
+  shops: Array<{
+    id: string;
+    name: string;
+  }>,
+  sales: Array<{
+    shop_id: string;
+    sale_date: string;
+    total_amount: number | string;
+    status: string;
+  }>,
+  chartDays: Array<{
+    date: string;
+    day: string;
+  }>
+) => {
+  const shopSeries = shops.map((shop) => ({
+    shop_id: shop.id,
+    shop_name: shop.name,
+    data_key: `shop_${shop.id}`,
+  }));
+
+  const dailySales: WeeklyChartDay[] = chartDays.map((day) => {
+    const row: WeeklyChartDay = {
+      date: day.date,
+      day: day.day,
+    };
+
+    shopSeries.forEach((shop) => {
+      row[shop.data_key] = 0;
+    });
+
+    return row;
+  });
+
+  const dayMap = new Map(
+    dailySales.map((day) => [String(day.date), day])
+  );
+
+  sales
+    .filter((sale) => sale.status === "completed")
+    .forEach((sale) => {
+      const dateKey = getMalawiDateKey(new Date(sale.sale_date));
+      const day = dayMap.get(dateKey);
+
+      if (!day) return;
+
+      const dataKey = `shop_${sale.shop_id}`;
+
+      if (typeof day[dataKey] !== "number") return;
+
+      day[dataKey] =
+        numberValue(day[dataKey]) + numberValue(sale.total_amount);
+    });
+
+  return {
+    shops: shopSeries,
+    daily_sales: dailySales,
+  };
+};
+
+// ==========================================
+// DAILY PRODUCT COLLECTIONS CHART
+// ==========================================
+
+const buildDailyCollections = (
+  collections: ProductCollection[],
+  chartDays: Array<{
+    date: string;
+    day: string;
+  }>,
+  todayKey: string
+) => {
+  const productMap = new Map<
+    string,
+    {
+      product_id: string;
+      product_name: string;
+      product_code: string | null;
+      unit_of_measure: string;
+      data_key: string;
+      today_quantity: number;
+      weekly_quantity: number;
+    }
+  >();
+
+  const dailyCollections: WeeklyChartDay[] = chartDays.map((day) => ({
+    date: day.date,
+    day: day.day,
+  }));
+
+  const dayMap = new Map(
+    dailyCollections.map((day) => [String(day.date), day])
+  );
+
+  collections.forEach((collection) => {
+    const product = getCollectionProduct(collection.products);
+
+    if (!product) return;
+
+    const productId = collection.product_id || product.id;
+
+    if (!productId) return;
+
+    const productName = product.name ?? "Unknown product";
+    const unit = product.unit_of_measure ?? "units";
+    const dataKey = `product_${productId}`;
+
+    if (!productMap.has(productId)) {
+      productMap.set(productId, {
+        product_id: productId,
+        product_name: productName,
+        product_code: product.product_code ?? null,
+        unit_of_measure: unit,
+        data_key: dataKey,
+        today_quantity: 0,
+        weekly_quantity: 0,
+      });
+
+      dailyCollections.forEach((day) => {
+        day[dataKey] = 0;
+      });
+    }
+
+    const acceptedQuantity = getAcceptedQuantity(collection);
+
+    const dateKey = getMalawiDateKey(
+      new Date(`${collection.collection_date}T12:00:00Z`)
+    );
+
+    const day = dayMap.get(dateKey);
+
+    if (day) {
+      day[dataKey] =
+        numberValue(day[dataKey]) + acceptedQuantity;
+
+      const productSummary = productMap.get(productId)!;
+      productSummary.weekly_quantity += acceptedQuantity;
+    }
+
+    if (dateKey === todayKey) {
+      const productSummary = productMap.get(productId)!;
+      productSummary.today_quantity += acceptedQuantity;
+    }
+  });
+
+  const products = Array.from(productMap.values()).map((product) => ({
+    ...product,
+    today_quantity: Number(product.today_quantity.toFixed(2)),
+    weekly_quantity: Number(product.weekly_quantity.toFixed(2)),
+  }));
+
+  return {
+    products,
+    daily_collections: dailyCollections,
+    today_by_product: products
+      .filter((product) => product.today_quantity > 0)
+      .sort((a, b) => b.today_quantity - a.today_quantity),
+  };
 };
 
 // ==========================================
@@ -404,7 +697,8 @@ export const getFarmOwnerDashboardSummary = async () => {
 
     supabaseAdmin
       .from("shops")
-      .select("id", { count: "exact", head: true }),
+      .select("id, name, location, is_active")
+      .order("name", { ascending: true }),
 
     supabaseAdmin
       .from("shops")
@@ -435,7 +729,20 @@ export const getFarmOwnerDashboardSummary = async () => {
 
     supabaseAdmin
       .from("product_collections")
-      .select("id, farm_id, collection_date, quantity, rejected_quantity"),
+      .select(`
+        id,
+        farm_id,
+        product_id,
+        collection_date,
+        quantity,
+        rejected_quantity,
+        products (
+          id,
+          name,
+          product_code,
+          unit_of_measure
+        )
+      `),
 
     supabaseAdmin
       .from("product_transfers")
@@ -495,7 +802,7 @@ export const getFarmOwnerDashboardSummary = async () => {
 
   const livestockData = livestock.data ?? [];
   const flockData = flocks.data ?? [];
-  const collectionData = collections.data ?? [];
+  const collectionData = (collections.data ?? []) as ProductCollection[];
   const transferData = transfers.data ?? [];
   const salesData = sales.data ?? [];
   const vaccinationData = vaccinations.data ?? [];
@@ -503,6 +810,16 @@ export const getFarmOwnerDashboardSummary = async () => {
   const inventoryData = inventoryItems.data ?? [];
   const movementData = stockMovements.data ?? [];
   const receiptData = receipts.data ?? [];
+  const shopData = shops.data ?? [];
+
+  // ------------------------------------------
+  // DATE HELPERS
+  // ------------------------------------------
+
+  const today = new Date();
+  const todayKey = getMalawiDateKey(today);
+  const currentMonthKey = getMonthKey(today);
+  const chartDays = getChartDays(today);
 
   // ------------------------------------------
   // SALES REVENUE
@@ -511,10 +828,6 @@ export const getFarmOwnerDashboardSummary = async () => {
   const completedSales = salesData.filter(
     (sale) => sale.status === "completed"
   );
-
-  const today = new Date();
-  const todayKey = getMalawiDateKey(today);
-  const currentMonthKey = getMonthKey(today);
 
   const todaySales = completedSales.filter(
     (sale) => getMalawiDateKey(new Date(sale.sale_date)) === todayKey
@@ -539,6 +852,19 @@ export const getFarmOwnerDashboardSummary = async () => {
     0
   );
 
+  const salesByShop = buildSalesByShop(
+    shopData,
+    salesData,
+    todayKey,
+    currentMonthKey
+  );
+
+  const weeklySalesByShop = buildWeeklySalesByShop(
+    shopData,
+    salesData,
+    chartDays
+  );
+
   // ------------------------------------------
   // COLLECTIONS
   // ------------------------------------------
@@ -551,6 +877,25 @@ export const getFarmOwnerDashboardSummary = async () => {
   const totalRejected = collectionData.reduce(
     (sum, item) => sum + numberValue(item.rejected_quantity),
     0
+  );
+
+  const todayCollections = collectionData.filter((item) => {
+    const collectionDate = getMalawiDateKey(
+      new Date(`${item.collection_date}T12:00:00Z`)
+    );
+
+    return collectionDate === todayKey;
+  });
+
+  const todayAcceptedQuantity = todayCollections.reduce(
+    (sum, item) => sum + getAcceptedQuantity(item),
+    0
+  );
+
+  const dailyCollections = buildDailyCollections(
+    collectionData,
+    chartDays,
+    todayKey
   );
 
   // ------------------------------------------
@@ -613,7 +958,6 @@ export const getFarmOwnerDashboardSummary = async () => {
 
   (activeUsersByRole.data ?? []).forEach((user) => {
     const roleName = roleNames.get(user.role_id) ?? "Other";
-
     workforceByRole[roleName] = (workforceByRole[roleName] ?? 0) + 1;
   });
 
@@ -712,7 +1056,7 @@ export const getFarmOwnerDashboardSummary = async () => {
       total_users: users.count ?? 0,
       active_users: activeUsers.count ?? 0,
 
-      total_shops: shops.count ?? 0,
+      total_shops: shopData.length,
       active_shops: activeShops.count ?? 0,
 
       total_livestock: totalAnimals,
@@ -778,6 +1122,13 @@ export const getFarmOwnerDashboardSummary = async () => {
       accepted_quantity: Number(
         (totalCollected - totalRejected).toFixed(2)
       ),
+
+      today_collections: todayCollections.length,
+      today_accepted_quantity: Number(todayAcceptedQuantity.toFixed(2)),
+      today_by_product: dailyCollections.today_by_product,
+
+      daily_collections: dailyCollections.daily_collections,
+      collection_products: dailyCollections.products,
     },
 
     transfers: transferCounts,
@@ -786,9 +1137,14 @@ export const getFarmOwnerDashboardSummary = async () => {
       total_sales: completedSales.length,
       today_sales: todaySales.length,
       monthly_sales: monthlySales.length,
+
       today_revenue: Number(todayRevenue.toFixed(2)),
       monthly_revenue: Number(monthlyRevenue.toFixed(2)),
       total_revenue: Number(totalRevenue.toFixed(2)),
+
+      sales_by_shop: salesByShop,
+
+      weekly_sales_by_shop: weeklySalesByShop,
     },
 
     recent_activities: recentActivities,

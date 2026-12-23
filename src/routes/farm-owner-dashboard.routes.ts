@@ -10,7 +10,6 @@ import {
 
 const router = Router();
 
-
 // ==========================================
 // FARM OWNER DASHBOARD SUMMARY
 // GET /api/farm-owner-dashboard/summary
@@ -38,7 +37,6 @@ router.get("/summary", authenticateToken, async (_req, res) => {
   }
 });
 
-
 // ==========================================
 // FARM OPERATIONAL STATISTICS
 // GET /api/farm-owner-dashboard/farms
@@ -65,6 +63,5 @@ router.get("/farms", authenticateToken, async (_req, res) => {
     });
   }
 });
-
 
 export default router;
