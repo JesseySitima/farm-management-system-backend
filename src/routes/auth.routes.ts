@@ -1,13 +1,26 @@
-
 import { Router } from "express";
-import { registerSchema, loginSchema, changePasswordSchema } from "../utils/auth.validation.js";
-import { registerUser, loginUser, changePassword } from "../services/auth.service.js";
+
+import {
+  registerSchema,
+  loginSchema,
+  changePasswordSchema,
+} from "../utils/auth.validation.js";
+
+import {
+  registerUser,
+  loginUser,
+  changePassword,
+} from "../services/auth.service.js";
+
 import { authenticateToken } from "../middleware/auth.middleware.js";
 import { supabaseAdmin } from "../config/supabase.js";
 
 const router = Router();
 
+// ==========================================
 // REGISTER
+// ==========================================
+
 router.post("/register", async (req, res) => {
   try {
     const validatedData = registerSchema.parse(req.body);
@@ -26,7 +39,10 @@ router.post("/register", async (req, res) => {
   }
 });
 
+// ==========================================
 // LOGIN
+// ==========================================
+
 router.post("/login", async (req, res) => {
   try {
     const validatedData = loginSchema.parse(req.body);
@@ -45,7 +61,10 @@ router.post("/login", async (req, res) => {
   }
 });
 
+// ==========================================
 // GET CURRENT AUTHENTICATED USER
+// ==========================================
+
 router.get("/me", authenticateToken, async (_req, res) => {
   try {
     const authenticatedUser = res.locals.authenticatedUser;
@@ -53,7 +72,9 @@ router.get("/me", authenticateToken, async (_req, res) => {
     // Retrieve user details
     const { data: user, error: userError } = await supabaseAdmin
       .from("users")
-      .select("id, first_name, last_name, email, phone, role_id")
+      .select(
+        "id, first_name, last_name, email, phone, role_id, must_change_password",
+      )
       .eq("id", authenticatedUser.id)
       .eq("is_active", true)
       .single();
@@ -92,19 +113,26 @@ router.get("/me", authenticateToken, async (_req, res) => {
         phone: user.phone,
         role_id: user.role_id,
         role_name: role.name,
+        must_change_password: user.must_change_password,
       },
     });
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to retrieve user",
+      message:
+        error instanceof Error ? error.message : "Failed to retrieve user",
     });
   }
 });
 
+// ==========================================
 // CHANGE PASSWORD
+// ==========================================
+
+// ==========================================
+// CHANGE PASSWORD
+// ==========================================
+
 router.post("/change-password", authenticateToken, async (req, res) => {
   try {
     const validatedData = changePasswordSchema.parse(req.body);
@@ -112,20 +140,22 @@ router.post("/change-password", authenticateToken, async (req, res) => {
 
     const result = await changePassword(
       authenticatedUser.id,
-      validatedData.current_password,
-      validatedData.new_password
+      validatedData.new_password,
     );
 
     res.status(200).json({
       success: true,
       message: result.message,
+      data: {
+        token: result.token,
+        must_change_password: false,
+      },
     });
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Password change failed",
+      message:
+        error instanceof Error ? error.message : "Password change failed",
     });
   }
 });

@@ -9,12 +9,14 @@ import type {
   AuthenticatedUser,
 } from "../types/auth.types.js";
 
-
+// ==========================================
 // REGISTER USER
+// ==========================================
+
 export const registerUser = async (input: RegisterUserInput) => {
   const { first_name, last_name, email, phone, password, role_id } = input;
 
-  // Check whether the email is already registered
+  // Check whether email is already registered
   const { data: existingUser, error: existingUserError } = await supabaseAdmin
     .from("users")
     .select("id")
@@ -41,7 +43,10 @@ export const registerUser = async (input: RegisterUserInput) => {
       .maybeSingle();
 
     if (roleError) throw new Error(roleError.message);
-    if (!role) throw new Error("Selected role does not exist or is inactive");
+
+    if (!role) {
+      throw new Error("Selected role does not exist or is inactive");
+    }
 
     selectedRoleId = role.id;
   } else {
@@ -83,7 +88,10 @@ export const registerUser = async (input: RegisterUserInput) => {
   return newUser;
 };
 
+// ==========================================
 // LOGIN USER
+// ==========================================
+
 export const loginUser = async (input: LoginUserInput) => {
   const { email, password } = input;
 
@@ -109,7 +117,10 @@ export const loginUser = async (input: LoginUserInput) => {
   }
 
   // Verify password
-  const passwordMatches = await bcrypt.compare(password, user.password_hash);
+  const passwordMatches = await bcrypt.compare(
+    password,
+    user.password_hash
+  );
 
   if (!passwordMatches) {
     throw new Error("Invalid email or password");
@@ -169,16 +180,19 @@ export const loginUser = async (input: LoginUserInput) => {
   };
 };
 
+// ==========================================
 // CHANGE PASSWORD
+// ==========================================
+
+
 export const changePassword = async (
   userId: string,
-  currentPassword: string,
   newPassword: string
 ) => {
-  // Retrieve current user's password
+  // Retrieve current user's details
   const { data: user, error: userError } = await supabaseAdmin
     .from("users")
-    .select("id, password_hash")
+    .select("id, role_id, must_change_password, is_active")
     .eq("id", userId)
     .single();
 
@@ -186,24 +200,24 @@ export const changePassword = async (
     throw new Error("User not found");
   }
 
-  // Verify current password
-  const passwordMatches = await bcrypt.compare(
-    currentPassword,
-    user.password_hash
-  );
-
-  if (!passwordMatches) {
-    throw new Error("Current password is incorrect");
+  if (!user.is_active) {
+    throw new Error("Your account is inactive");
   }
 
-  // Prevent reusing the current password
-  const samePassword = await bcrypt.compare(
-    newPassword,
-    user.password_hash
-  );
+  // Only allow users who must change their temporary password
+  if (!user.must_change_password) {
+    throw new Error("Your password has already been changed");
+  }
 
-  if (samePassword) {
-    throw new Error("New password must be different from current password");
+  // Retrieve role
+  const { data: role, error: roleError } = await supabaseAdmin
+    .from("roles")
+    .select("name")
+    .eq("id", user.role_id)
+    .single();
+
+  if (roleError || !role) {
+    throw new Error("User role could not be found");
   }
 
   // Hash new password
@@ -217,13 +231,31 @@ export const changePassword = async (
       must_change_password: false,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", userId);
+    .eq("id", userId)
+    .eq("must_change_password", true);
 
   if (updateError) {
     throw new Error("Failed to update password");
   }
 
+  // Generate fresh JWT with updated authentication state
+  const token = jwt.sign(
+    {
+      sub: user.id,
+      role_id: user.role_id,
+      role_name: role.name,
+      must_change_password: false,
+    },
+    authConfig.jwtSecret,
+    {
+      expiresIn: authConfig.jwtExpiresIn as jwt.SignOptions["expiresIn"],
+    }
+  );
+
   return {
     message: "Password changed successfully",
+    token,
+    must_change_password: false,
   };
 };
+

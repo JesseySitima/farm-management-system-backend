@@ -1,6 +1,6 @@
 
 import bcrypt from "bcrypt";
-import { randomBytes } from "crypto";
+import { randomInt } from "crypto";
 import { supabaseAdmin } from "../config/supabase.js";
 
 // ==========================================
@@ -103,16 +103,20 @@ export const createEmployee = async (
 
   const email = employeeDetails.email.trim().toLowerCase();
 
-  // ----------------------------------------
-  // GENERATE TEMPORARY PASSWORD
-  // ----------------------------------------
+ // ----------------------------------------
+// GENERATE TEMPORARY PASSWORD
+// ----------------------------------------
 
-  const temporaryPassword = randomBytes(9).toString("base64url");
+// Generate a secure random 6-digit numeric password.
+// padStart ensures passwords starting with zero remain 6 digits.
+const temporaryPassword = randomInt(0, 1_000_000)
+  .toString()
+  .padStart(6, "0");
 
-  const passwordHash = await bcrypt.hash(
-    temporaryPassword,
-    12
-  );
+const passwordHash = await bcrypt.hash(
+  temporaryPassword,
+  12
+);
 
   // ----------------------------------------
   // CREATE EMPLOYEE AND USER ATOMICALLY
