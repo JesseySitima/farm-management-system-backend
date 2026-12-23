@@ -1,4 +1,6 @@
 
+import bcrypt from "bcrypt";
+import { randomBytes } from "crypto";
 import { supabaseAdmin } from "../config/supabase.js";
 
 // ==========================================
@@ -36,8 +38,13 @@ export interface CreateEmployeeData {
   termination_date?: string | null;
   basic_salary?: number | null;
   salary_currency?: string;
-  user_id?: string | null;
   notes?: string | null;
+
+  // Automatically create a login account.
+  create_user?: boolean;
+
+  // Selected role for the new login account.
+  role_id?: string;
 }
 
 export type UpdateEmployeeData = Partial<CreateEmployeeData>;
@@ -49,15 +56,96 @@ export type UpdateEmployeeData = Partial<CreateEmployeeData>;
 export const createEmployee = async (
   employeeData: CreateEmployeeData
 ) => {
-  const { data, error } = await supabaseAdmin
-    .from("employees")
-    .insert(employeeData)
-    .select("*")
-    .single();
+  const {
+    create_user = false,
+    role_id,
+    ...employeeDetails
+  } = employeeData;
 
-  if (error) throw new Error(error.message);
+  // ----------------------------------------
+  // CREATE EMPLOYEE WITHOUT USER ACCOUNT
+  // ----------------------------------------
 
-  return data;
+  if (!create_user) {
+    const { data, error } = await supabaseAdmin
+      .from("employees")
+      .insert(employeeDetails)
+      .select("*")
+      .single();
+
+    if (error) throw new Error(error.message);
+
+    return {
+      employee: data,
+      user_account: null,
+    };
+  }
+
+  // ----------------------------------------
+  // VALIDATE EMAIL
+  // ----------------------------------------
+
+  if (!employeeDetails.email?.trim()) {
+    throw new Error(
+      "An email address is required to create a user account"
+    );
+  }
+
+  // ----------------------------------------
+  // VALIDATE SELECTED ROLE
+  // ----------------------------------------
+
+  if (!role_id?.trim()) {
+    throw new Error(
+      "Please select a system role for this employee"
+    );
+  }
+
+  const email = employeeDetails.email.trim().toLowerCase();
+
+  // ----------------------------------------
+  // GENERATE TEMPORARY PASSWORD
+  // ----------------------------------------
+
+  const temporaryPassword = randomBytes(9).toString("base64url");
+
+  const passwordHash = await bcrypt.hash(
+    temporaryPassword,
+    12
+  );
+
+  // ----------------------------------------
+  // CREATE EMPLOYEE AND USER ATOMICALLY
+  // ----------------------------------------
+
+  const { data, error } = await supabaseAdmin.rpc(
+    "create_employee_with_user",
+    {
+      p_employee: {
+        ...employeeDetails,
+        email,
+      },
+      p_user_email: email,
+      p_password_hash: passwordHash,
+      p_role_id: role_id,
+    }
+  );
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return {
+    employee: data.employee,
+    user_account: {
+      id: data.user.id,
+      email: data.user.email,
+      role_id: data.user.role_id,
+      role_name: data.user.role_name,
+      temporary_password: temporaryPassword,
+      must_change_password: data.user.must_change_password,
+    },
+  };
 };
 
 // ==========================================
@@ -166,10 +254,18 @@ export const updateEmployee = async (
   id: string,
   employeeData: UpdateEmployeeData
 ) => {
+  // Prevent account-creation options from being
+  // accidentally written into the employees table.
+  const {
+    create_user: _createUser,
+    role_id: _roleId,
+    ...updateData
+  } = employeeData;
+
   const { data, error } = await supabaseAdmin
     .from("employees")
     .update({
-      ...employeeData,
+      ...updateData,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)

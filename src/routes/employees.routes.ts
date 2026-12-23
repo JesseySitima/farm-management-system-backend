@@ -10,36 +10,49 @@ import {
   removeEmployeeFromFarm,
   assignEmployeeToShop,
   removeEmployeeFromShop,
-} from "../services/employees.service";
+} from "../services/employees.service.js";
 
 import type {
   EmploymentStatus,
   EmployeeStatusFilter,
-} from "../services/employees.service";
+  CreateEmployeeData,
+} from "../services/employees.service.js";
 
 const router = Router();
 
+// ==========================================
 // CREATE EMPLOYEE
+// ==========================================
+
 router.post("/", async (req, res) => {
   try {
-    const employee = await createEmployee(req.body);
+    const employeeData = req.body as CreateEmployeeData;
+
+    const result = await createEmployee(employeeData);
 
     res.status(201).json({
       success: true,
-      message: "Employee created successfully",
-      data: employee,
+      message: result.user_account
+        ? "Employee and user account created successfully"
+        : "Employee created successfully",
+      data: result.employee,
+      user_account: result.user_account,
     });
   } catch (error) {
-    res.status(500).json({
+    res.status(400).json({
       success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to create employee",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to create employee",
     });
   }
 });
 
+// ==========================================
 // GET EMPLOYEES BY STATUS AND SEARCH
+// ==========================================
+
 router.get("/", async (req, res) => {
   try {
     const requestedStatus = req.query.status || "active";
@@ -55,7 +68,9 @@ router.get("/", async (req, res) => {
 
     if (
       typeof requestedStatus !== "string" ||
-      !validStatuses.includes(requestedStatus as EmployeeStatusFilter)
+      !validStatuses.includes(
+        requestedStatus as EmployeeStatusFilter
+      )
     ) {
       res.status(400).json({
         success: false,
@@ -85,14 +100,18 @@ router.get("/", async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to retrieve employees",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to retrieve employees",
     });
   }
 });
 
+// ==========================================
 // GET EMPLOYEE BY ID
+// ==========================================
+
 router.get("/:id", async (req, res) => {
   try {
     const employee = await getEmployeeById(req.params.id);
@@ -105,17 +124,24 @@ router.get("/:id", async (req, res) => {
   } catch (error) {
     res.status(404).json({
       success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to retrieve employee",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to retrieve employee",
     });
   }
 });
 
+// ==========================================
 // UPDATE EMPLOYEE
+// ==========================================
+
 router.put("/:id", async (req, res) => {
   try {
-    const employee = await updateEmployee(req.params.id, req.body);
+    const employee = await updateEmployee(
+      req.params.id,
+      req.body
+    );
 
     res.status(200).json({
       success: true,
@@ -125,14 +151,18 @@ router.put("/:id", async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to update employee",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to update employee",
     });
   }
 });
 
+// ==========================================
 // ASSIGN EMPLOYEE TO FARM
+// ==========================================
+
 router.post("/:id/farms", async (req, res) => {
   try {
     const { farm_id, assigned_by } = req.body;
@@ -159,14 +189,18 @@ router.post("/:id/farms", async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to assign employee to farm",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to assign employee to farm",
     });
   }
 });
 
+// ==========================================
 // REMOVE EMPLOYEE FROM FARM
+// ==========================================
+
 router.delete("/:id/farms/:farmId", async (req, res) => {
   try {
     await removeEmployeeFromFarm(
@@ -181,14 +215,18 @@ router.delete("/:id/farms/:farmId", async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to remove employee from farm",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to remove employee from farm",
     });
   }
 });
 
+// ==========================================
 // ASSIGN EMPLOYEE TO SHOP
+// ==========================================
+
 router.post("/:id/shops", async (req, res) => {
   try {
     const { shop_id, assigned_by } = req.body;
@@ -215,14 +253,18 @@ router.post("/:id/shops", async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to assign employee to shop",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to assign employee to shop",
     });
   }
 });
 
+// ==========================================
 // REMOVE EMPLOYEE FROM SHOP
+// ==========================================
+
 router.delete("/:id/shops/:shopId", async (req, res) => {
   try {
     await removeEmployeeFromShop(
@@ -237,9 +279,10 @@ router.delete("/:id/shops/:shopId", async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Failed to remove employee from shop",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to remove employee from shop",
     });
   }
 });
